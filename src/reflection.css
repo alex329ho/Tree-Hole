@@ -23,8 +23,16 @@
   align-items: start;
 }
 
-.check-in-words > h2 {
+.check-in-start-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 17px;
+}
+
+.check-in-start-heading > h2 {
   font-size: clamp(33px, 3.3vw, 43px);
 }
 

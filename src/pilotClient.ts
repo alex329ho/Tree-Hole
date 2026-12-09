@@ -38,7 +38,7 @@ export async function checkPilotAccess(code: string) {
 export async function requestPilotReply(code: string, mode: ReflectionMode, messages: ReflectionMessage[], signal?: AbortSignal): Promise<ReflectionMessage> {
   const context = messages.slice(-11).map(({ role, text }) => ({ role, text }))
   const response = await requireResponse('/api/reflection', code, JSON.stringify({ mode, messages: context }), signal)
-  const data = await response.json()
+  const data = await response.json().catch(() => null)
   if (typeof data?.text !== 'string' || !data.text.trim()) throw new PilotRequestError('Pilot AI returned an unusable reply. Try again.')
   return { role: 'assistant', text: data.text, immediateDanger: data.immediateDanger === true }
 }

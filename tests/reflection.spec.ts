@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import emergency from '../src/emergency.json' with { type: 'json' }
 import { STORAGE_KEY } from '../src/storage'
 
 const opening = 'Synthetic check-in. <img src="https://www.threads.com/example">'
@@ -29,6 +30,14 @@ test('opens a private demo, keeps the reference local, and can end or clear it',
   await expect(log.getByText(opening)).toBeVisible()
   await expect(log.locator('img')).toHaveCount(0)
   await expect(log.getByText('Tree Hole · Synthetic demo')).toHaveCount(1)
+  await page.context().setOffline(true)
+  const helpButton = page.getByRole('button', { name: 'Get urgent help' })
+  await (isMobile ? helpButton.tap() : helpButton.click())
+  const urgentHelp = page.getByRole('dialog', { name: 'Get urgent help' })
+  await expect(urgentHelp.getByText(emergency.immediateHelp)).toBeVisible()
+  await urgentHelp.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(helpButton).toBeFocused()
+  await page.context().setOffline(false)
   await page.getByText('Threads reference', { exact: true }).click()
   await expect(page.getByText(reference, { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: reference })).toHaveCount(0)
@@ -58,6 +67,17 @@ test('reviews a selected excerpt, preserves edits, and cancels with keyboard foc
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to check-in' })).toBeFocused()
   await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  const helpButton = page.getByRole('button', { name: 'Get urgent help' })
+  await expect(helpButton).toBeFocused()
+  await page.context().setOffline(true)
+  await page.keyboard.press('Enter')
+  const urgentHelp = page.getByRole('dialog', { name: 'Get urgent help' })
+  await expect(urgentHelp.getByRole('heading')).toBeFocused()
+  await expect(urgentHelp.getByText(emergency.immediateHelp)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(helpButton).toBeFocused()
+  await page.context().setOffline(false)
   await page.keyboard.press('Tab')
   await expect(page.getByRole('textbox', { name: 'Your words' })).toBeFocused()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)

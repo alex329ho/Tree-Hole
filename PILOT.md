@@ -10,6 +10,15 @@ Invite two or three trusted adults. Ask them to use synthetic or non-sensitive w
 
 ## Physical phones
 
+Keep these results separate from the HTTPS Node and OpenAI smoke test. [AI smoke test](AI_PILOT.md#https-node-host-and-openai-smoke-test)
+
+| Check | Status |
+| --- | --- |
+| Threads blank intent while signed out | Reached the sign-in screen during pilot review. |
+| Threads signed-in composer | Pending. Verify that the blank intent opens the composer after sign-in. |
+| Physical iOS Safari | Pending. Record urgent-help focus, the signed-in composer and clipboard handoff, and the keyboard and file picker checks below. |
+| Physical Android Chrome | Pending. Record the same checks independently. |
+
 1. In portrait with the on-screen keyboard open, type or paste your own synthetic text. Scroll or dismiss the keyboard to reach **Start private chat**. Send a follow-up and check whether the draft and Send button remain reachable.
 2. Open **Share preview**, choose an excerpt, and edit it. Continue, then cancel. The blank intent has reached the Threads sign-in screen. On each physical phone, sign in, copy a synthetic reflection, and open Threads. Verify that the composer opens and that Paste inserts only the copied draft. Exit the composer after the check.
 3. Open **Journal**, save a synthetic entry, and reload. Reopen, edit, cancel deletion, then confirm deletion. Export a synthetic backup and restore it using the iOS Files picker or Android file picker. Check that re-importing the file reports a skip.

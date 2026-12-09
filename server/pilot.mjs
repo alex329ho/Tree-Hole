@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
+import emergency from '../src/emergency.json' with { type: 'json' }
 
 const bodyLimit = 150_000
 const messageLimit = 2000
@@ -6,8 +7,6 @@ const contextLimit = 11
 const perMinute = 6
 const responseURL = 'https://api.openai.com/v1/responses'
 const codePattern = /^[0-9a-f]{64}$/
-
-export const immediateHelp = 'If you or someone else is in immediate danger, call your local emergency number now. If it’s safe to do so, ask someone nearby you trust for help.'
 
 const instructions = `You are Tree Hole, a brief reflection companion for adults. Offer a grounded response in one to three sentences. Acknowledge feelings or uncertainty without confirming unfavorable assumptions about others. In Listen, make space for the feeling. In Cool down, offer a pause or one small choice. In Rethink, help express a need or set a boundary and leave the decision to reply with the user.
 
@@ -88,7 +87,7 @@ function parseReply(payload) {
   }
   const data = JSON.parse(message?.text ?? '')
   if (typeof data?.immediate_danger !== 'boolean' || typeof data.reply !== 'string') throw new Error('Invalid reply')
-  if (data.immediate_danger) return { text: immediateHelp, immediateDanger: true }
+  if (data.immediate_danger) return { text: emergency.immediateHelp, immediateDanger: true }
   if (!data.reply.trim() || data.reply.length > messageLimit) throw new Error('Invalid reply')
   return { text: data.reply.trim() }
 }
