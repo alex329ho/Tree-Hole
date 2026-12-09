@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { ReflectionDialog } from './ReflectionDialog'
 import { ReflectionPreview } from './ReflectionPreview'
 import { TakeawayDialog } from './TakeawayDialog'
+import { pilotErrorMessage, requestPilotReply } from './pilotClient'
 import { demoReply, modes, validateMessage } from './reflection'
 import type { OpeningCheckIn, ReflectionMessage } from './reflection'
 
@@ -15,44 +16,71 @@ interface ReflectionChatProps {
 
 export function ReflectionChat({ opening, onReset, onSaveTakeaway }: ReflectionChatProps) {
   const [messages, setMessages] = useState<ReflectionMessage[]>(() => [
-    { role: 'user', text: opening.text }, demoReply(opening.mode, true),
+    { role: 'user', text: opening.text }, opening.pilot?.reply ?? demoReply(opening.mode, true),
   ])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [ended, setEnded] = useState(false)
   const [modal, setModal] = useState<'preview' | 'takeaway' | 'clear' | null>(null)
   const [notice, setNotice] = useState('')
+  const [pending, setPending] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const conversation = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
+  const inFlight = useRef<AbortController | null>(null)
 
   useLayoutEffect(() => heading.current?.focus({ preventScroll: true }), [ended])
+  useEffect(() => () => inFlight.current?.abort(), [])
   useEffect(() => {
     const log = conversation.current
     if (log) log.scrollTop = log.scrollHeight
   }, [messages])
 
-  function send(event: FormEvent<HTMLFormElement>) {
+  async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (inFlight.current) return
     const invalid = validateMessage(draft)
     setError(invalid)
     if (invalid) {
       input.current?.focus()
       return
     }
-    setMessages([...messages, { role: 'user', text: draft.trim() }, demoReply(opening.mode, false)])
-    setDraft('')
+    const next: ReflectionMessage[] = [...messages, { role: 'user', text: draft.trim() }]
+    if (!opening.pilot) {
+      setMessages([...next, demoReply(opening.mode, false)])
+      setDraft('')
+      return
+    }
+
+    const controller = new AbortController()
+    inFlight.current = controller
+    setPending(true)
+    try {
+      const reply = await requestPilotReply(opening.pilot.code, opening.mode, next, controller.signal)
+      if (!controller.signal.aborted) {
+        setMessages([...next, reply])
+        setDraft('')
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setError(pilotErrorMessage(error))
+    } finally {
+      inFlight.current = null
+      if (!controller.signal.aborted) setPending(false)
+    }
   }
 
   return (
     <section className="reflection-chat panel" aria-labelledby="chat-title">
       <div className="chat-top">
         <div>
-          <p className="chat-kind"><LockKeyhole size={14} aria-hidden="true" /> Private chat <span>·</span> Demo mode</p>
+          <p className="chat-kind"><LockKeyhole size={14} aria-hidden="true" /> Private chat <span>·</span> {opening.pilot ? 'Pilot AI' : 'Demo mode'}</p>
           <h1 id="chat-title" ref={heading} tabIndex={-1}>{modes[opening.mode].label}</h1>
         </div>
         <div className="chat-controls">
-          {!ended && <button className="button button-secondary" type="button" onClick={() => setEnded(true)}>End chat</button>}
+          {!ended && <button className="button button-secondary" type="button" onClick={() => {
+            inFlight.current?.abort()
+            setEnded(true)
+          }}>End chat</button>}
           <button className="button button-secondary" type="button" onClick={() => setModal('clear')}>Clear chat</button>
         </div>
       </div>
@@ -69,7 +97,8 @@ export function ReflectionChat({ opening, onReset, onSaveTakeaway }: ReflectionC
             <li key={index} className={`chat-turn chat-${message.role}`}>
               {message.role === 'assistant' && <span className="chat-avatar"><Leaf size={17} aria-hidden="true" /></span>}
               <div>
-                <p className="chat-speaker">{message.role === 'user' ? 'You' : 'Tree Hole · Synthetic demo'}</p>
+                <p className="chat-speaker">{message.role === 'user' ? 'You' : opening.pilot ? 'Tree Hole · AI reply' : 'Tree Hole · Synthetic demo'}</p>
+                {message.immediateDanger && <p className="chat-speaker">Immediate help</p>}
                 <p className="chat-text">{message.text}</p>
               </div>
             </li>
@@ -83,15 +112,19 @@ export function ReflectionChat({ opening, onReset, onSaveTakeaway }: ReflectionC
           <button type="button" className="button button-primary" onClick={onReset}>Start another check-in</button>
         </div>
       ) : (
-        <form className="chat-form" onSubmit={send}>
+        <form className="chat-form" onSubmit={send} aria-busy={pending}>
           <label className="reflection-label" htmlFor="chat-reply">Your message</label>
           <div className="chat-reply">
             <textarea id="chat-reply" className="reflection-field reflection-area" ref={input} rows={2}
               value={draft} onChange={(event) => { setDraft(event.target.value); setError('') }}
-              autoComplete="off" spellCheck={false}
+              autoComplete="off" spellCheck={false} readOnly={pending}
+              aria-describedby={opening.pilot ? 'pilot-chat-note' : undefined}
               placeholder="Write what’s on your mind…" aria-invalid={Boolean(error)} />
-            <button type="submit" className="button button-primary">Send <ArrowRight size={17} aria-hidden="true" /></button>
+            <button type="submit" className="button button-primary" disabled={pending}>
+              {pending ? 'Sending…' : opening.pilot ? 'Send to AI' : 'Send'} <ArrowRight size={17} aria-hidden="true" />
+            </button>
           </div>
+          {opening.pilot && <p className="reflection-note pilot-chat-note" id="pilot-chat-note">Sending includes recent turns from this chat. Save a takeaway to keep it in Journal.</p>}
           {error && <p className="inline-error" role="alert">{error}</p>}
         </form>
       )}

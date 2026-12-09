@@ -16,6 +16,7 @@ test('opens a private demo, keeps the reference local, and can end or clear it',
     if (!request.url().startsWith('http://127.0.0.1:4175/')) external.push(request.url())
   })
   await page.goto('/')
+  await expect(page.getByText('Invited pilot', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Check in' })).toHaveAttribute('aria-current', 'page')
   await page.getByRole('textbox', { name: 'Your words' }).fill(opening)
   await page.getByText('Add a Threads link').click()

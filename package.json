@@ -10,9 +10,11 @@
     "dev": "vite",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "pretest": "node --test server/pilot.test.mjs",
     "test": "playwright test",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "serve:pilot": "node server/index.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
