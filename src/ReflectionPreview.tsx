@@ -1,9 +1,11 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Clipboard, ExternalLink } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ReflectionDialog } from './ReflectionDialog'
 import { REFLECTION_LIMIT } from './reflection'
 import type { ReflectionMessage } from './reflection'
+
+const threadsPostIntent = 'https://www.threads.com/intent/post'
 
 interface ReflectionPreviewProps {
   messages: ReflectionMessage[]
@@ -15,6 +17,7 @@ export function ReflectionPreview({ messages, onDismiss }: ReflectionPreviewProp
   const [text, setText] = useState('')
   const [review, setReview] = useState(false)
   const [error, setError] = useState('')
+  const [copyResult, setCopyResult] = useState<'success' | 'failure' | null>(null)
   const id = useId()
   const input = useRef<HTMLTextAreaElement>(null)
   const count = Array.from(text).length
@@ -28,17 +31,37 @@ export function ReflectionPreview({ messages, onDismiss }: ReflectionPreviewProp
     }
     setReview(true)
     setError('')
+    setCopyResult(null)
+  }
+
+  async function copyReflection() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopyResult('success')
+    } catch {
+      setCopyResult('failure')
+    }
   }
 
   return (
     <ReflectionDialog title={review ? 'Review reflection' : 'Share preview'} onDismiss={onDismiss}>
       {review ? (
         <>
-          <p className="confirmation-copy">Review the exact text you chose to share.</p>
+          <p className="confirmation-copy">Copy this reflection, then paste it into a new post on Threads. You decide what to publish there.</p>
           <div className="reflection-quote" aria-label="Selected reflection">{text}</div>
+          <div className="reflection-share-actions">
+            <button type="button" className="button button-secondary" onClick={copyReflection}>
+              <Clipboard size={17} aria-hidden="true" /> Copy reflection
+            </button>
+            <a className="button button-primary" href={threadsPostIntent} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+              Open in Threads <ExternalLink size={17} aria-hidden="true" />
+            </a>
+          </div>
+          <p className="chat-notice reflection-share-status" role="status">{copyResult === 'success' ? 'Reflection copied.' : ''}</p>
+          {copyResult === 'failure' && <p className="inline-error" role="alert">Couldn’t access the clipboard. Select the reflection above to copy it manually.</p>}
           <div className="dialog-actions confirm-actions">
             <button type="button" className="button button-secondary" onClick={() => setReview(false)}>Back to edit</button>
-            <button type="button" className="button button-primary" onClick={onDismiss}>Back to chat</button>
+            <button type="button" className="button button-secondary" onClick={onDismiss}>Cancel</button>
           </div>
         </>
       ) : (

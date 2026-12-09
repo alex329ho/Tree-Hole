@@ -378,6 +378,20 @@
   background: var(--field);
 }
 
+.reflection-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reflection-share-status {
+  margin: 0;
+}
+
+.reflection-share-status:not(:empty) {
+  margin-top: 8px;
+}
+
 @media (pointer: coarse) {
   .reflection-area {
     resize: none;
@@ -422,5 +436,9 @@
     gap: 6px;
     padding-inline: 10px;
     font-size: 13px;
+  }
+
+  .reflection-share-actions {
+    flex-direction: column;
   }
 }
