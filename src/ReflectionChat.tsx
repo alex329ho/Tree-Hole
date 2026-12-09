@@ -1,3 +1,4 @@
+import { useLocale } from './locale'
 import { ArrowRight, BookOpen, Leaf, LockKeyhole, Share2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -17,8 +18,9 @@ interface ReflectionChatProps {
 }
 
 export function ReflectionChat({ opening, onReset, onSaveTakeaway, onUrgentHelp }: ReflectionChatProps) {
+  const { locale, t } = useLocale()
   const [messages, setMessages] = useState<ReflectionMessage[]>(() => [
-    { role: 'user', text: opening.text }, opening.pilot?.reply ?? demoReply(opening.mode, true),
+    { role: 'user', text: opening.text }, opening.pilot?.reply ?? demoReply(opening.mode, true, t),
   ])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -47,9 +49,9 @@ export function ReflectionChat({ opening, onReset, onSaveTakeaway, onUrgentHelp 
       input.current?.focus()
       return
     }
-    const next: ReflectionMessage[] = [...messages, { role: 'user', text: draft.trim() }]
+    const next: ReflectionMessage[] = [...messages, { role: 'user', text: draft }]
     if (!opening.pilot) {
-      setMessages([...next, demoReply(opening.mode, false)])
+      setMessages([...next, demoReply(opening.mode, false, t)])
       setDraft('')
       return
     }
@@ -58,7 +60,7 @@ export function ReflectionChat({ opening, onReset, onSaveTakeaway, onUrgentHelp 
     inFlight.current = controller
     setPending(true)
     try {
-      const reply = await requestPilotReply(opening.pilot.code, opening.mode, next, controller.signal)
+      const reply = await requestPilotReply(opening.pilot.code, opening.mode, locale, next, controller.signal)
       if (!controller.signal.aborted) {
         setMessages([...next, reply])
         setDraft('')
@@ -75,33 +77,33 @@ export function ReflectionChat({ opening, onReset, onSaveTakeaway, onUrgentHelp 
     <section className="reflection-chat panel" aria-labelledby="chat-title">
       <div className="chat-top">
         <div>
-          <p className="chat-kind"><LockKeyhole size={14} aria-hidden="true" /> Private chat <span>·</span> {opening.pilot ? 'Pilot AI' : 'Demo mode'}</p>
-          <h1 id="chat-title" ref={heading} tabIndex={-1}>{modes[opening.mode].label}</h1>
+          <p className="chat-kind"><LockKeyhole size={14} aria-hidden="true" />{t("Private chat")} <span>·</span> {opening.pilot ? t("Pilot AI") : t("Demo mode")}</p>
+          <h1 id="chat-title" ref={heading} tabIndex={-1}>{t(modes[opening.mode].label)}</h1>
         </div>
         <div className="chat-controls">
           <UrgentHelpButton id="check-in-urgent-help" onClick={onUrgentHelp} />
           {!ended && <button className="button button-secondary" type="button" onClick={() => {
             inFlight.current?.abort()
             setEnded(true)
-          }}>End chat</button>}
-          <button className="button button-secondary" type="button" onClick={() => setModal('clear')}>Clear chat</button>
+          }}>{t("End chat")}</button>}
+          <button className="button button-secondary" type="button" onClick={() => setModal('clear')}>{t("Clear chat")}</button>
         </div>
       </div>
       {opening.reference && (
         <details className="chat-reference">
-          <summary>Threads reference</summary>
+          <summary>{t("Threads reference")}</summary>
           <p>{opening.reference}</p>
         </details>
       )}
 
-      <div className="chat-log" ref={conversation} role="log" aria-label="Conversation" aria-relevant="additions" tabIndex={0}>
+      <div className="chat-log" ref={conversation} role="log" aria-label={t("Conversation")} aria-relevant="additions" tabIndex={0}>
         <ol>
           {messages.map((message, index) => (
             <li key={index} className={`chat-turn chat-${message.role}`}>
               {message.role === 'assistant' && <span className="chat-avatar"><Leaf size={17} aria-hidden="true" /></span>}
               <div>
-                <p className="chat-speaker">{message.role === 'user' ? 'You' : opening.pilot ? 'Tree Hole · AI reply' : 'Tree Hole · Synthetic demo'}</p>
-                {message.immediateDanger && <p className="chat-speaker">Immediate help</p>}
+                <p className="chat-speaker">{message.role === 'user' ? t("You") : opening.pilot ? t("Tree Hole · AI reply") : t("Tree Hole · Synthetic demo")}</p>
+                {message.immediateDanger && <p className="chat-speaker">{t("Immediate help")}</p>}
                 <p className="chat-text">{message.text}</p>
               </div>
             </li>
@@ -111,34 +113,34 @@ export function ReflectionChat({ opening, onReset, onSaveTakeaway, onUrgentHelp 
 
       {ended ? (
         <div className="chat-ended">
-          <p role="status">Chat ended. This conversation stays in this tab until you clear it or start another check-in.</p>
-          <button type="button" className="button button-primary" onClick={onReset}>Start another check-in</button>
+          <p role="status">{t("Chat ended. This conversation stays in this tab until you clear it or start another check-in.")}</p>
+          <button type="button" className="button button-primary" onClick={onReset}>{t("Start another check-in")}</button>
         </div>
       ) : (
         <form className="chat-form" onSubmit={send} aria-busy={pending}>
-          <label className="reflection-label" htmlFor="chat-reply">Your message</label>
+          <label className="reflection-label" htmlFor="chat-reply">{t("Your message")}</label>
           <div className="chat-reply">
             <textarea id="chat-reply" className="reflection-field reflection-area" ref={input} rows={2}
               value={draft} onChange={(event) => { setDraft(event.target.value); setError('') }}
               autoComplete="off" spellCheck={false} readOnly={pending}
               aria-describedby={opening.pilot ? 'pilot-chat-note' : undefined}
-              placeholder="Write what’s on your mind…" aria-invalid={Boolean(error)} />
+              placeholder={t("Write what’s on your mind…")} aria-invalid={Boolean(error)} />
             <button type="submit" className="button button-primary" disabled={pending}>
-              {pending ? 'Sending…' : opening.pilot ? 'Send to AI' : 'Send'} <ArrowRight size={17} aria-hidden="true" />
+              {pending ? t("Sending…") : opening.pilot ? t("Send to AI") : t("Send")} <ArrowRight size={17} aria-hidden="true" />
             </button>
           </div>
-          {opening.pilot && <p className="reflection-note pilot-chat-note" id="pilot-chat-note">Sending includes recent turns from this chat. Save a takeaway to keep it in Journal.</p>}
-          {error && <p className="inline-error" role="alert">{error}</p>}
+          {opening.pilot && <p className="reflection-note pilot-chat-note" id="pilot-chat-note">{t("Sending includes recent turns from this chat. Save a takeaway to keep it in Journal.")}</p>}
+          {error && <p className="inline-error" role="alert">{t(error)}</p>}
         </form>
       )}
       <div className="chat-footer">
         <button type="button" className="button button-secondary" onClick={() => setModal('takeaway')}>
-          <BookOpen size={17} aria-hidden="true" /> Save a takeaway
+          <BookOpen size={17} aria-hidden="true" />{t("Save a takeaway")}
         </button>
         <button type="button" className="button button-secondary" onClick={() => setModal('preview')}>
-          <Share2 size={17} aria-hidden="true" /> Share preview
+          <Share2 size={17} aria-hidden="true" />{t("Share preview")}
         </button>
-        <span className="chat-notice" role="status">{notice}</span>
+        <span className="chat-notice" role="status">{t(notice)}</span>
       </div>
 
       {modal === 'preview' && <ReflectionPreview messages={messages} onDismiss={() => setModal(null)} />}
@@ -149,11 +151,11 @@ export function ReflectionChat({ opening, onReset, onSaveTakeaway, onUrgentHelp 
         }} />
       )}
       {modal === 'clear' && (
-        <ReflectionDialog title="Clear this chat?" onDismiss={() => setModal(null)}>
-          <p className="confirmation-copy">The conversation and Threads reference will be removed from this tab.</p>
+        <ReflectionDialog title={t("Clear this chat?")} onDismiss={() => setModal(null)}>
+          <p className="confirmation-copy">{t("The conversation and Threads reference will be removed from this tab.")}</p>
           <div className="dialog-actions confirm-actions">
-            <button type="button" className="button button-secondary" onClick={() => setModal(null)}>Keep chatting</button>
-            <button type="button" className="button button-danger" onClick={onReset}>Clear chat</button>
+            <button type="button" className="button button-secondary" onClick={() => setModal(null)}>{t("Keep chatting")}</button>
+            <button type="button" className="button button-danger" onClick={onReset}>{t("Clear chat")}</button>
           </div>
         </ReflectionDialog>
       )}

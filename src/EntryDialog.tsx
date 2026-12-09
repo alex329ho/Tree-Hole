@@ -1,3 +1,4 @@
+import { useLocale } from './locale'
 import { CircleAlert, PenLine, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { EntryForm } from './EntryForm'
@@ -15,6 +16,7 @@ interface EntryDialogProps {
 type Mode = 'read' | 'edit' | 'delete'
 
 export function EntryDialog({ entry, pending, onEdit, onDelete, onClose }: EntryDialogProps) {
+  const { locale, t } = useLocale()
   const [mode, setMode] = useState<Mode>('read')
   const [failure, setFailure] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -72,12 +74,12 @@ export function EntryDialog({ entry, pending, onEdit, onDelete, onClose }: Entry
     >
       <div className="dialog-heading">
         <h2 id={titleId} ref={titleRef} tabIndex={-1}>
-          {mode === 'delete' ? 'Delete this entry?' : mode === 'edit' ? 'Edit entry' : 'Your entry'}
+          {mode === 'delete' ? t("Delete this entry?") : mode === 'edit' ? t("Edit entry") : t("Your entry")}
         </h2>
         <button
           type="button"
           className="icon-button"
-          aria-label={mode === 'read' ? 'Close entry' : 'Return to entry'}
+          aria-label={mode === 'read' ? t("Close entry") : t("Return to entry")}
           disabled={pending}
           onClick={() => mode === 'read' ? close() : backToEntry()}
         >
@@ -88,18 +90,18 @@ export function EntryDialog({ entry, pending, onEdit, onDelete, onClose }: Entry
       {mode === 'read' && (
         <>
           <p className="entry-dates">
-            <time dateTime={entry.createdAt}>{formatEntryDate(entry.createdAt)}</time>
+            <time dateTime={entry.createdAt}>{formatEntryDate(entry.createdAt, locale)}</time>
             {entry.updatedAt !== entry.createdAt && (
-              <span>Edited <time dateTime={entry.updatedAt}>{formatEntryDate(entry.updatedAt)}</time></span>
+              <span>{t("Edited")} <time dateTime={entry.updatedAt}>{formatEntryDate(entry.updatedAt, locale)}</time></span>
             )}
           </p>
           <div className="entry-body">{entry.body}</div>
           <div className="dialog-actions">
             <button type="button" className="button button-quiet-danger" onClick={() => setMode('delete')}>
-              <Trash2 size={17} aria-hidden="true" /> Delete
+              <Trash2 size={17} aria-hidden="true" />{t("Delete")}
             </button>
             <button type="button" className="button button-primary" onClick={() => setMode('edit')}>
-              <PenLine size={17} aria-hidden="true" /> Edit entry
+              <PenLine size={17} aria-hidden="true" />{t("Edit entry")}
             </button>
           </div>
         </>
@@ -119,16 +121,14 @@ export function EntryDialog({ entry, pending, onEdit, onDelete, onClose }: Entry
 
       {mode === 'delete' && (
         <>
-          <p id={confirmationId} className="confirmation-copy">
-            This permanently removes the entry from this browser.
+          <p id={confirmationId} className="confirmation-copy">{t("This permanently removes the entry from this browser.")}
           </p>
-          {failure && <p className="inline-error" role="alert"><CircleAlert size={17} aria-hidden="true" />{failure}</p>}
+          {failure && <p className="inline-error" role="alert"><CircleAlert size={17} aria-hidden="true" />{t(failure)}</p>}
           <div className="dialog-actions confirm-actions">
-            <button type="button" className="button button-secondary" ref={keepRef} onClick={backToEntry} disabled={pending}>
-              Keep entry
+            <button type="button" className="button button-secondary" ref={keepRef} onClick={backToEntry} disabled={pending}>{t("Keep entry")}
             </button>
             <button type="button" className="button button-danger" onClick={deleteEntry} disabled={pending}>
-              {pending ? 'Deleting…' : 'Delete entry'}
+              {pending ? t("Deleting…") : t("Delete entry")}
             </button>
           </div>
         </>

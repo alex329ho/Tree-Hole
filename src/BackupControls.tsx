@@ -1,3 +1,4 @@
+import { useLocale } from './locale'
 import { Download, Upload } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
@@ -12,10 +13,11 @@ interface BackupControlsProps {
 }
 
 export function BackupControls({ pending, onRestore }: BackupControlsProps) {
+  const { t } = useLocale()
   const [reading, setReading] = useState(false)
   const [incoming, setIncoming] = useState<Entry[] | null>(null)
   const [error, setError] = useState('')
-  const [result, setResult] = useState('')
+  const [result, setResult] = useState<RestoreReport | null>(null)
   const [restoreError, setRestoreError] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const restoreTrigger = useRef<HTMLButtonElement>(null)
@@ -35,7 +37,7 @@ export function BackupControls({ pending, onRestore }: BackupControlsProps) {
 
   function exportBackup() {
     setError('')
-    setResult('')
+    setResult(null)
     try {
       downloadBackup()
     } catch {
@@ -50,7 +52,7 @@ export function BackupControls({ pending, onRestore }: BackupControlsProps) {
 
     setReading(true)
     setError('')
-    setResult('')
+    setResult(null)
     try {
       setIncoming(parseBackup(await file.text()))
     } catch (error) {
@@ -75,7 +77,7 @@ export function BackupControls({ pending, onRestore }: BackupControlsProps) {
     try {
       const { imported, skipped, conflicted } = await onRestore(incoming)
       closeRestore()
-      setResult(`${imported} imported, ${skipped} skipped, ${conflicted} conflicted.`)
+      setResult({ imported, skipped, conflicted })
     } catch {
       setRestoreError('The backup couldn’t be restored. Your journal was unchanged. Try again.')
     }
@@ -85,14 +87,13 @@ export function BackupControls({ pending, onRestore }: BackupControlsProps) {
     <section className="panel backup" aria-labelledby={headingId}>
       <div className="backup-content">
         <div>
-          <h2 id={headingId}>Journal backup</h2>
-          <p id={noteId} className="confirmation-copy">
-            Entries live in this browser. Downloaded backups contain readable journal text.
+          <h2 id={headingId}>{t("Journal backup")}</h2>
+          <p id={noteId} className="confirmation-copy">{t("Entries live in this browser. Downloaded backups contain readable journal text.")}
           </p>
         </div>
         <div className="backup-actions">
           <button type="button" className="button button-secondary" aria-describedby={noteId} onClick={exportBackup} disabled={pending || reading}>
-            <Download size={17} aria-hidden="true" /> Export backup
+            <Download size={17} aria-hidden="true" />{t("Export backup")}
           </button>
           <button
             type="button"
@@ -105,13 +106,13 @@ export function BackupControls({ pending, onRestore }: BackupControlsProps) {
             }}
             disabled={pending}
           >
-            <Upload size={17} aria-hidden="true" /> {reading ? 'Reading backup…' : 'Restore backup'}
+            <Upload size={17} aria-hidden="true" /> {reading ? t("Reading backup…") : t("Restore backup")}
           </button>
           <input ref={input} type="file" accept=".json,application/json" onChange={chooseFile} hidden />
         </div>
       </div>
-      {error && <p className="inline-error" role="alert">{error}</p>}
-      <p className="backup-result" role="status">{result}</p>
+      {error && <p className="inline-error" role="alert">{t(error)}</p>}
+      <p className="backup-result" role="status">{result && t('{imported} imported, {skipped} skipped, {conflicted} conflicted.', { ...result })}</p>
 
       <dialog
         className="entry-dialog"
@@ -123,17 +124,15 @@ export function BackupControls({ pending, onRestore }: BackupControlsProps) {
           if (!pending) closeRestore()
         }}
       >
-        <div className="dialog-heading"><h2 id={dialogTitleId}>Restore this backup?</h2></div>
-        <p id={dialogDescriptionId} className="confirmation-copy">
-          Entries in this backup will be merged into your journal. If an entry has the same ID, the current entry is kept.
+        <div className="dialog-heading"><h2 id={dialogTitleId}>{t("Restore this backup?")}</h2></div>
+        <p id={dialogDescriptionId} className="confirmation-copy">{t("Entries in this backup will be merged into your journal. If an entry has the same ID, the current entry is kept.")}
         </p>
-        {restoreError && <p className="inline-error" role="alert">{restoreError}</p>}
+        {restoreError && <p className="inline-error" role="alert">{t(restoreError)}</p>}
         <div className="dialog-actions confirm-actions">
-          <button type="button" ref={cancel} className="button button-secondary" onClick={closeRestore} disabled={pending}>
-            Cancel
+          <button type="button" ref={cancel} className="button button-secondary" onClick={closeRestore} disabled={pending}>{t("Cancel")}
           </button>
           <button type="button" className="button button-primary" onClick={restore} disabled={pending}>
-            {pending ? 'Restoring…' : 'Restore entries'}
+            {pending ? t("Restoring…") : t("Restore entries")}
           </button>
         </div>
       </dialog>

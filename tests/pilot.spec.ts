@@ -8,9 +8,10 @@ test('requires invitation and consent and sends only selected session text', asy
   let access = 0
   await page.route('http://127.0.0.1:4175/', async (route) => {
     const response = await route.fetch()
-    const html = (await response.text()).replace('</head>', '<meta name="tree-hole-pilot" content="available" /></head>')
+    const html = (await response.text()).replace('</head>', '<meta name="tree-hole-google" content="available" /><meta name="tree-hole-pilot" content="available" /></head>')
     await route.fulfill({ response, body: html })
   })
+  await page.route('**/api/auth/session', (route) => route.fulfill({ json: { signedIn: true } }))
   await page.route('**/api/reflection/access', async (route) => {
     access++
     expect(route.request().postData()).toBeNull()
@@ -33,7 +34,7 @@ test('requires invitation and consent and sends only selected session text', asy
       return
     }
     if (received.length === 5) {
-      await route.fulfill({ json: { text: emergency.immediateHelp, immediateDanger: true } })
+      await route.fulfill({ json: { text: emergency.en.immediateHelp, immediateDanger: true } })
       return
     }
     await route.fulfill({ json: { text: 'Synthetic provider fixture. Would it help to pause before replying?' } })
@@ -64,19 +65,19 @@ test('requires invitation and consent and sends only selected session text', asy
   try {
     await expect(consent.getByRole('button', { name: 'Sending…' })).toBeDisabled()
     await consent.getByRole('button', { name: 'Get urgent help' }).click()
-    await expect(urgentHelp.getByText(emergency.immediateHelp)).toBeVisible()
+    await expect(urgentHelp.getByText(emergency.en.immediateHelp)).toBeVisible()
     await expect.poll(() => received.length).toBe(1)
   } finally {
     releaseFirstReply()
   }
   await expect(page.locator('#chat-title')).toBeVisible()
-  await expect(urgentHelp.getByText(emergency.immediateHelp)).toBeVisible()
+  await expect(urgentHelp.getByText(emergency.en.immediateHelp)).toBeVisible()
   await urgentHelp.getByRole('button', { name: 'Close', exact: true }).click()
   const helpButton = page.getByRole('button', { name: 'Get urgent help' })
   await expect(helpButton).toBeFocused()
   const log = page.getByRole('log', { name: 'Conversation' })
   await expect(log.getByText('Tree Hole · AI reply')).toHaveCount(1)
-  expect(received[0]).toEqual({ mode: 'listen', messages: [{ role: 'user', text: opening }] })
+  expect(received[0]).toEqual({ mode: 'listen', locale: 'en', messages: [{ role: 'user', text: opening }] })
 
   const draft = page.getByRole('textbox', { name: 'Your message' })
   const send = page.getByRole('button', { name: 'Send to AI' })
@@ -86,7 +87,7 @@ test('requires invitation and consent and sends only selected session text', asy
   await expect(draft).toHaveValue('Synthetic follow-up with a draft kept on timeout.')
   expect(received).toHaveLength(2)
   await helpButton.click()
-  await expect(urgentHelp.getByText(emergency.immediateHelp)).toBeVisible()
+  await expect(urgentHelp.getByText(emergency.en.immediateHelp)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(helpButton).toBeFocused()
   expect(received).toHaveLength(2)
@@ -94,18 +95,18 @@ test('requires invitation and consent and sends only selected session text', asy
   await expect(page.getByRole('alert')).toHaveText('Pilot AI returned an unusable reply. Try again.')
   await expect(draft).toHaveValue('Synthetic follow-up with a draft kept on timeout.')
   await helpButton.click()
-  await expect(urgentHelp.getByText(emergency.immediateHelp)).toBeVisible()
+  await expect(urgentHelp.getByText(emergency.en.immediateHelp)).toBeVisible()
   await page.keyboard.press('Escape')
   await send.click()
   await expect(log.getByText('Tree Hole · AI reply')).toHaveCount(2)
   await expect(log.getByText('We can pause here.', { exact: false })).toBeVisible()
   await helpButton.click()
-  await expect(urgentHelp.getByText(emergency.immediateHelp)).toBeVisible()
+  await expect(urgentHelp.getByText(emergency.en.immediateHelp)).toBeVisible()
   await page.keyboard.press('Escape')
   expect(received).toHaveLength(4)
   expect(received[2]).toEqual(received[1])
   expect(received[3]).toEqual(received[1])
-  expect(received[1]).toEqual({ mode: 'listen', messages: [
+  expect(received[1]).toEqual({ mode: 'listen', locale: 'en', messages: [
     { role: 'user', text: opening },
     { role: 'assistant', text: 'Synthetic provider fixture. Would it help to pause before replying?' },
     { role: 'user', text: 'Synthetic follow-up with a draft kept on timeout.' },
@@ -113,9 +114,9 @@ test('requires invitation and consent and sends only selected session text', asy
   await draft.fill('Synthetic immediate-danger fixture.')
   await send.click()
   await expect(log.getByText('Immediate help', { exact: true })).toBeVisible()
-  await expect(log.getByText(emergency.immediateHelp)).toBeVisible()
+  await expect(log.getByText(emergency.en.immediateHelp)).toBeVisible()
   await helpButton.click()
-  await expect(urgentHelp.getByText(emergency.immediateHelp)).toBeVisible()
+  await expect(urgentHelp.getByText(emergency.en.immediateHelp)).toBeVisible()
   await page.keyboard.press('Escape')
   expect(received).toHaveLength(5)
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])

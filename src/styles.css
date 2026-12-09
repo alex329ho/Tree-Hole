@@ -736,3 +736,35 @@ body:has(.entry-dialog[open]) {
     display: none;
   }
 }
+
+.language-selector {
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--green);
+  font: inherit;
+  font-size: 14px;
+}
+
+.auth-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.auth-controls p { margin: 0; }
+
+@media (max-width: 540px) {
+  .header-content { flex-wrap: wrap; padding-block: 6px; }
+  .header-content .wordmark { font-size: 24px; }
+  .header-content .nav-link { gap: 4px; padding-inline: 6px; white-space: nowrap; }
+  .header-content nav svg { display: none; }
+  .language-selector { font-size: 13px; padding-inline: 4px; }
+  html { scroll-padding-top: 120px; }
+}

@@ -1,3 +1,14 @@
 {
-  "immediateHelp": "If you or someone else is in immediate danger, call your local emergency number now. If it’s safe to do so, ask someone nearby you trust for help."
+  "en": {
+    "immediateHelp": "If you or someone else is in immediate danger, call your local emergency number now. If it’s safe to do so, ask someone nearby you trust for help.",
+    "refusal": "We can pause here. You can take some space and decide what feels safe and useful to do next."
+  },
+  "zh-Hant-HK": {
+    "immediateHelp": "如果你或其他人正面臨即時危險，請立即致電當地緊急求助電話。如情況安全，請向附近你信任的人求助。",
+    "refusal": "可以先停一停，給自己一點空間，再想想怎樣做會比較安全或有幫助。"
+  },
+  "yue-Hant-HK": {
+    "immediateHelp": "如果你或者其他人而家有即時危險，請即刻打當地嘅緊急求助電話。如果情況安全，可以搵附近你信得過嘅人幫手。",
+    "refusal": "可以喺呢度停一停，畀自己抖一抖，再諗吓下一步點做會安全啲或者有幫助。"
+  }
 }
