@@ -9,12 +9,14 @@ export type ReflectionMode = keyof typeof modes
 export interface ReflectionMessage {
   role: 'user' | 'assistant'
   text: string
+  immediateDanger?: boolean
 }
 
 export interface OpeningCheckIn {
   mode: ReflectionMode
   text: string
   reference: string
+  pilot?: { code: string; reply: ReflectionMessage }
 }
 
 export const MESSAGE_LIMIT = 2000

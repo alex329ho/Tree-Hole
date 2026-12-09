@@ -2,7 +2,10 @@ import { ArrowRight, Check, HeartHandshake, Link2, LockKeyhole, PenLine, Wind } 
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import forest from './assets/forest.webp'
+import { PilotAccess } from './PilotAccess'
 import { ReflectionChat } from './ReflectionChat'
+import { ReflectionDialog } from './ReflectionDialog'
+import { pilotErrorMessage, requestPilotReply } from './pilotClient'
 import { isThreadsReference, MESSAGE_LIMIT, modes, validateMessage } from './reflection'
 import type { OpeningCheckIn, ReflectionMode } from './reflection'
 
@@ -20,10 +23,16 @@ export function CheckIn({ onSaveTakeaway }: CheckInProps) {
   const [mode, setMode] = useState<ReflectionMode>('listen')
   const [invalid, setInvalid] = useState<{ field: 'text' | 'reference'; message: string } | null>(null)
   const [returned, setReturned] = useState(false)
+  const [pilotCode, setPilotCode] = useState('')
+  const [usePilot, setUsePilot] = useState(false)
+  const [consent, setConsent] = useState<OpeningCheckIn | null>(null)
+  const [starting, setStarting] = useState(false)
+  const [pilotError, setPilotError] = useState('')
   const checkInHeading = useRef<HTMLHeadingElement>(null)
   const textInput = useRef<HTMLTextAreaElement>(null)
   const referenceInput = useRef<HTMLInputElement>(null)
   const referenceDetails = useRef<HTMLDetailsElement>(null)
+  const pilotEnabled = document.querySelector('meta[name="tree-hole-pilot"]')?.getAttribute('content') === 'available'
 
   useLayoutEffect(() => {
     if (!opening && returned) checkInHeading.current?.focus()
@@ -43,11 +52,36 @@ export function CheckIn({ onSaveTakeaway }: CheckInProps) {
       referenceInput.current?.focus()
       return
     }
-    setOpening({ text: text.trim(), reference: reference.trim(), mode })
+    const next = { text: text.trim(), reference: reference.trim(), mode }
+    if (usePilot && pilotCode) {
+      setPilotError('')
+      setConsent(next)
+      return
+    }
+    openChat(next)
+  }
+
+  function openChat(next: OpeningCheckIn) {
+    setOpening(next)
     setText('')
     setReference('')
     setInvalid(null)
     window.scrollTo(0, 0)
+  }
+
+  async function confirmPilot() {
+    if (!consent || starting) return
+    setStarting(true)
+    setPilotError('')
+    try {
+      const reply = await requestPilotReply(pilotCode, consent.mode, [{ role: 'user', text: consent.text }])
+      openChat({ ...consent, pilot: { code: pilotCode, reply } })
+      setConsent(null)
+    } catch (error) {
+      setPilotError(pilotErrorMessage(error))
+    } finally {
+      setStarting(false)
+    }
   }
 
   if (opening) {
@@ -87,9 +121,15 @@ export function CheckIn({ onSaveTakeaway }: CheckInProps) {
                 aria-describedby="reference-note" aria-invalid={invalid?.field === 'reference'} value={reference}
                 autoComplete="off" spellCheck={false}
                 placeholder="https://www.threads.com/…" onChange={(event) => { setReference(event.target.value); setInvalid(null) }} />
-              <p id="reference-note" className="reflection-note">Used as a reference in this tab. Tree Hole doesn’t open or fetch it.</p>
+              <p id="reference-note" className="reflection-note">This reference stays in this tab.</p>
               {invalid?.field === 'reference' && <p className="inline-error" role="alert">{invalid.message}</p>}
             </details>
+            {pilotEnabled && (
+              <PilotAccess authorized={Boolean(pilotCode)} selected={usePilot} onChange={setUsePilot} onUnlock={(code) => {
+                setPilotCode(code)
+                setUsePilot(true)
+              }} />
+            )}
           </div>
 
           <fieldset className="check-in-modes">
@@ -110,10 +150,29 @@ export function CheckIn({ onSaveTakeaway }: CheckInProps) {
         </div>
 
         <div className="check-in-footer">
-          <p className="reflection-note"><LockKeyhole size={16} aria-hidden="true" /> <span>Demo mode uses synthetic replies. Your conversation stays in this tab.</span></p>
+          <p className="reflection-note">
+            <LockKeyhole size={16} aria-hidden="true" />
+            <span>{usePilot ? 'Pilot AI sends text to OpenAI after you confirm.' : 'Demo mode uses synthetic replies. Your conversation stays in this tab.'}</span>
+          </p>
           <button type="submit" className="button button-primary">Start private chat <ArrowRight size={18} aria-hidden="true" /></button>
         </div>
       </form>
+      {consent && (
+        <ReflectionDialog title="Send to OpenAI?" busy={starting} onDismiss={() => setConsent(null)}>
+          <p className="confirmation-copy">
+            OpenAI receives the text below to generate a reply. If you send another message, it receives that message and recent turns from this chat for context.
+          </p>
+          <div className="reflection-quote" aria-label="Text to send">{consent.text}</div>
+          <p className="reflection-note">Your Threads link and journal stay in this browser. OpenAI applies its API data retention policy.</p>
+          {pilotError && <p className="inline-error" role="alert">{pilotError}</p>}
+          <div className="dialog-actions confirm-actions">
+            <button type="button" className="button button-secondary" disabled={starting} onClick={() => setConsent(null)}>Cancel</button>
+            <button type="button" className="button button-primary" disabled={starting} onClick={confirmPilot}>
+              {starting ? 'Sending…' : 'Send to OpenAI'}
+            </button>
+          </div>
+        </ReflectionDialog>
+      )}
     </>
   )
 }
