@@ -8,13 +8,10 @@ export interface Entry {
   updatedAt: string
 }
 
-const dateTime = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
-
-export function formatEntryDate(timestamp: string): string {
-  return dateTime.format(new Date(timestamp))
+export function formatEntryDate(timestamp: string, locale = 'en'): string {
+  return new Intl.DateTimeFormat(locale === 'yue-Hant-HK' ? 'zh-Hant-HK' : locale, {
+    dateStyle: 'medium', timeStyle: 'short',
+  }).format(new Date(timestamp))
 }
 
 export function entryLength(body: string): number {

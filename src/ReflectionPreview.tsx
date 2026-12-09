@@ -1,3 +1,4 @@
+import { useLocale } from './locale'
 import { ArrowRight, Clipboard, ExternalLink } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -13,6 +14,7 @@ interface ReflectionPreviewProps {
 }
 
 export function ReflectionPreview({ messages, onDismiss }: ReflectionPreviewProps) {
+  const { t } = useLocale()
   const [source, setSource] = useState('')
   const [text, setText] = useState('')
   const [review, setReview] = useState(false)
@@ -25,7 +27,7 @@ export function ReflectionPreview({ messages, onDismiss }: ReflectionPreviewProp
   function continueToReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!text.trim() || count > REFLECTION_LIMIT) {
-      setError(!text.trim() ? 'Enter a reflection to continue.' : `Keep your reflection to ${REFLECTION_LIMIT} characters or fewer.`)
+      setError(!text.trim() ? 'Enter a reflection to continue.' : 'Keep your reflection to {limit} characters or fewer.')
       input.current?.focus()
       return
     }
@@ -44,30 +46,29 @@ export function ReflectionPreview({ messages, onDismiss }: ReflectionPreviewProp
   }
 
   return (
-    <ReflectionDialog title={review ? 'Review reflection' : 'Share preview'} onDismiss={onDismiss}>
+    <ReflectionDialog title={review ? t("Review reflection") : t("Share preview")} onDismiss={onDismiss}>
       {review ? (
         <>
-          <p className="confirmation-copy">Copy this reflection, then paste it into a new post on Threads. You decide what to publish there.</p>
-          <div className="reflection-quote" aria-label="Selected reflection">{text}</div>
+          <p className="confirmation-copy">{t("Copy this reflection, then paste it into a new post on Threads. You decide what to publish there.")}</p>
+          <div className="reflection-quote" aria-label={t("Selected reflection")}>{text}</div>
           <div className="reflection-share-actions">
             <button type="button" className="button button-secondary" onClick={copyReflection}>
-              <Clipboard size={17} aria-hidden="true" /> Copy reflection
+              <Clipboard size={17} aria-hidden="true" />{t("Copy reflection")}
             </button>
-            <a className="button button-primary" href={threadsPostIntent} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-              Open in Threads <ExternalLink size={17} aria-hidden="true" />
+            <a className="button button-primary" href={threadsPostIntent} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{t("Open in Threads")} <ExternalLink size={17} aria-hidden="true" />
             </a>
           </div>
-          <p className="chat-notice reflection-share-status" role="status">{copyResult === 'success' ? 'Reflection copied.' : ''}</p>
-          {copyResult === 'failure' && <p className="inline-error" role="alert">Couldn’t access the clipboard. Select the reflection above to copy it manually.</p>}
+          <p className="chat-notice reflection-share-status" role="status">{copyResult === 'success' ? t("Reflection copied.") : ''}</p>
+          {copyResult === 'failure' && <p className="inline-error" role="alert">{t("Couldn’t access the clipboard. Select the reflection above to copy it manually.")}</p>}
           <div className="dialog-actions confirm-actions">
-            <button type="button" className="button button-secondary" onClick={() => setReview(false)}>Back to edit</button>
-            <button type="button" className="button button-secondary" onClick={onDismiss}>Cancel</button>
+            <button type="button" className="button button-secondary" onClick={() => setReview(false)}>{t("Back to edit")}</button>
+            <button type="button" className="button button-secondary" onClick={onDismiss}>{t("Cancel")}</button>
           </div>
         </>
       ) : (
         <form onSubmit={continueToReview} className="reflection-dialog-form">
-          <p className="confirmation-copy">Start with a chat excerpt or write a short reflection. You can edit every word.</p>
-          <label className="reflection-label" htmlFor={`${id}-source`}>Start with</label>
+          <p className="confirmation-copy">{t("Start with a chat excerpt or write a short reflection. You can edit every word.")}</p>
+          <label className="reflection-label" htmlFor={`${id}-source`}>{t("Start with")}</label>
           <select
             className="reflection-field"
             id={`${id}-source`}
@@ -79,14 +80,14 @@ export function ReflectionPreview({ messages, onDismiss }: ReflectionPreviewProp
               setError('')
             }}
           >
-            <option value="">Write a reflection</option>
+            <option value="">{t("Write a reflection")}</option>
             {messages.map((message, index) => (
               <option key={index} value={index}>
-                {message.role === 'user' ? 'You' : 'Tree Hole'} · {message.text.slice(0, 55)}{message.text.length > 55 ? '…' : ''}
+                {message.role === 'user' ? t("You") : 'Tree Hole'} · {message.text.slice(0, 55)}{message.text.length > 55 ? '…' : ''}
               </option>
             ))}
           </select>
-          <label className="reflection-label" htmlFor={`${id}-text`}>Reflection text</label>
+          <label className="reflection-label" htmlFor={`${id}-text`}>{t("Reflection text")}</label>
           <textarea
             className="reflection-field reflection-area"
             id={`${id}-text`}
@@ -99,11 +100,11 @@ export function ReflectionPreview({ messages, onDismiss }: ReflectionPreviewProp
             spellCheck={false}
             rows={5}
           />
-          <p className="reflection-count" id={`${id}-count`}>{count} / {REFLECTION_LIMIT} characters</p>
-          {error && <p className="inline-error" role="alert">{error}</p>}
+          <p className="reflection-count" id={`${id}-count`}>{count} / {REFLECTION_LIMIT} {t("characters")}</p>
+          {error && <p className="inline-error" role="alert">{t(error, { limit: REFLECTION_LIMIT })}</p>}
           <div className="dialog-actions confirm-actions">
-            <button type="button" className="button button-secondary" onClick={onDismiss}>Cancel</button>
-            <button type="submit" className="button button-primary">Continue <ArrowRight size={17} aria-hidden="true" /></button>
+            <button type="button" className="button button-secondary" onClick={onDismiss}>{t("Cancel")}</button>
+            <button type="submit" className="button button-primary">{t("Continue")} <ArrowRight size={17} aria-hidden="true" /></button>
           </div>
         </form>
       )}

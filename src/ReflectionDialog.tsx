@@ -1,3 +1,4 @@
+import { useLocale } from './locale'
 import { X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
@@ -10,6 +11,7 @@ interface ReflectionDialogProps {
 }
 
 export function ReflectionDialog({ title, onDismiss, busy, children }: ReflectionDialogProps) {
+  const { t } = useLocale()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const titleId = useId()
@@ -38,7 +40,7 @@ export function ReflectionDialog({ title, onDismiss, busy, children }: Reflectio
     >
       <div className="dialog-heading">
         <h2 id={titleId} tabIndex={-1} ref={titleRef}>{title}</h2>
-        <button type="button" className="icon-button" onClick={onDismiss} aria-label="Close dialog" disabled={busy}>
+        <button type="button" className="icon-button" onClick={onDismiss} aria-label={t("Close dialog")} disabled={busy}>
           <X size={21} aria-hidden="true" />
         </button>
       </div>

@@ -1,3 +1,4 @@
+import { useLocale } from './locale'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { validateBody } from './entries'
@@ -9,6 +10,7 @@ interface TakeawayDialogProps {
 }
 
 export function TakeawayDialog({ onDismiss, onSave }: TakeawayDialogProps) {
+  const { t } = useLocale()
   const [body, setBody] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -35,17 +37,17 @@ export function TakeawayDialog({ onDismiss, onSave }: TakeawayDialogProps) {
   }
 
   return (
-    <ReflectionDialog title="Save a takeaway" onDismiss={onDismiss} busy={saving}>
+    <ReflectionDialog title={t("Save a takeaway")} onDismiss={onDismiss} busy={saving}>
       <form className="reflection-dialog-form" onSubmit={save}>
-        <p className="confirmation-copy">Write what you want to keep in the journal on this browser.</p>
-        <label className="reflection-label" htmlFor={id}>Your takeaway</label>
+        <p className="confirmation-copy">{t("Write what you want to keep in the journal on this browser.")}</p>
+        <label className="reflection-label" htmlFor={id}>{t("Your takeaway")}</label>
         <textarea className="reflection-field reflection-area" id={id} ref={input} rows={5} value={body}
           autoComplete="off" spellCheck={false}
           onChange={(event) => { setBody(event.target.value); setError('') }} readOnly={saving} />
-        {error && <p className="inline-error" role="alert">{error}</p>}
+        {error && <p className="inline-error" role="alert">{t(error)}</p>}
         <div className="dialog-actions confirm-actions">
-          <button type="button" className="button button-secondary" disabled={saving} onClick={onDismiss}>Cancel</button>
-          <button type="submit" className="button button-primary" disabled={saving}>{saving ? 'Saving…' : 'Save to journal'}</button>
+          <button type="button" className="button button-secondary" disabled={saving} onClick={onDismiss}>{t("Cancel")}</button>
+          <button type="submit" className="button button-primary" disabled={saving}>{saving ? t("Saving…") : t("Save to journal")}</button>
         </div>
       </form>
     </ReflectionDialog>

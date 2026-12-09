@@ -1,3 +1,4 @@
+import { useLocale } from './locale'
 import { LockKeyhole } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { KeyboardEvent } from 'react'
@@ -11,6 +12,7 @@ interface PilotAccessProps {
 }
 
 export function PilotAccess({ authorized, selected, onUnlock, onChange }: PilotAccessProps) {
+  const { t } = useLocale()
   const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -45,23 +47,22 @@ export function PilotAccess({ authorized, selected, onUnlock, onChange }: PilotA
 
   return (
     <details className="check-in-reference pilot-access">
-      <summary><LockKeyhole size={16} aria-hidden="true" /> Invited pilot</summary>
+      <summary><LockKeyhole size={16} aria-hidden="true" />{t("Invited pilot")}</summary>
       {authorized ? (
         <label className="pilot-switch">
-          <input type="checkbox" checked={selected} onChange={(event) => onChange(event.target.checked)} />
-          Use pilot AI for this check-in
+          <input type="checkbox" checked={selected} onChange={(event) => onChange(event.target.checked)} />{t("Use pilot AI for this check-in")}
         </label>
       ) : (
         <>
-          <label htmlFor={id} className="reflection-label">Pilot access code</label>
+          <label htmlFor={id} className="reflection-label">{t("Pilot access code")}</label>
           <div className="pilot-unlock">
             <input id={id} type="password" className="reflection-field" autoComplete="off" spellCheck={false}
               value={code} onChange={(event) => { setCode(event.target.value); setError('') }} onKeyDown={onKeyDown} />
             <button type="button" className="button button-secondary" disabled={pending} onClick={unlock}>
-              {pending ? 'Checking…' : 'Unlock AI'}
+              {pending ? t("Checking…") : t("Unlock AI")}
             </button>
           </div>
-          {error && <p className="inline-error" role="alert">{error}</p>}
+          {error && <p className="inline-error" role="alert">{t(error)}</p>}
         </>
       )}
     </details>

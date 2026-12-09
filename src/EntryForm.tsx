@@ -1,3 +1,4 @@
+import { useLocale } from './locale'
 import { ArrowRight, CircleAlert, LockKeyhole } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -22,6 +23,7 @@ function saveError(error: unknown): string {
 }
 
 export function EntryForm({ initialBody = '', pending, onSave, onCancel }: EntryFormProps) {
+  const { t } = useLocale()
   const [draft, setDraft] = useState(initialBody)
   const [validation, setValidation] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -55,7 +57,7 @@ export function EntryForm({ initialBody = '', pending, onSave, onCancel }: Entry
 
   return (
     <form className="entry-form" onSubmit={submit} aria-busy={pending}>
-      <label className="visually-hidden" htmlFor={inputId}>Entry text</label>
+      <label className="visually-hidden" htmlFor={inputId}>{t("Entry text")}</label>
       <div className="entry-input" data-invalid={overLimit || Boolean(validation)}>
         <textarea
           id={inputId}
@@ -65,7 +67,7 @@ export function EntryForm({ initialBody = '', pending, onSave, onCancel }: Entry
             setDraft(event.target.value)
             setValidation(null)
           }}
-          placeholder="What’s on your mind?"
+          placeholder={t("What’s on your mind?")}
           readOnly={pending}
           autoFocus={editing}
           aria-invalid={overLimit || Boolean(validation)}
@@ -73,27 +75,26 @@ export function EntryForm({ initialBody = '', pending, onSave, onCancel }: Entry
         />
         <div className="input-meta">
           <span id={countId} className={overLimit ? 'over-limit' : undefined}>
-            {length.toLocaleString('en')} / {ENTRY_LENGTH_LABEL}<span className="visually-hidden"> characters</span>
+            {length.toLocaleString('en')} / {ENTRY_LENGTH_LABEL}<span className="visually-hidden">{t("characters")}</span>
           </span>
         </div>
       </div>
       {validation && (
-        <p id={validationId} className="inline-error" role="alert"><CircleAlert size={17} aria-hidden="true" />{validation}</p>
+        <p id={validationId} className="inline-error" role="alert"><CircleAlert size={17} aria-hidden="true" />{t(validation)}</p>
       )}
-      {failure && <p className="inline-error" role="alert"><CircleAlert size={17} aria-hidden="true" />{failure}</p>}
+      {failure && <p className="inline-error" role="alert"><CircleAlert size={17} aria-hidden="true" />{t(failure)}</p>}
       <div className="form-footer">
         {editing ? (
-          <button type="button" className="button button-secondary" onClick={onCancel} disabled={pending}>
-            Cancel
+          <button type="button" className="button button-secondary" onClick={onCancel} disabled={pending}>{t("Cancel")}
           </button>
         ) : (
           <p className="storage-note">
             <LockKeyhole size={16} aria-hidden="true" />
-            <span>Entries are saved in this browser. Clearing site data removes them.</span>
+            <span>{t("Entries are saved in this browser. Clearing site data removes them.")}</span>
           </p>
         )}
         <button type="submit" className="button button-primary" disabled={pending}>
-          {pending ? 'Saving…' : editing ? 'Save changes' : 'Save entry'}
+          {pending ? t("Saving…") : editing ? t("Save changes") : t("Save entry")}
           <ArrowRight size={17} aria-hidden="true" />
         </button>
       </div>

@@ -1,3 +1,5 @@
+import type { Translate } from './locale'
+
 export const modes = {
   listen: { label: 'Listen', description: 'Make space for what you’re feeling.' },
   cool: { label: 'Help me cool down', description: 'Take a moment before reacting.' },
@@ -24,7 +26,7 @@ export const REFLECTION_LIMIT = 500
 
 export function validateMessage(text: string) {
   if (!text.trim()) return 'Enter some text to continue.'
-  if (text.trim().length > MESSAGE_LIMIT) return 'Keep your message to 2,000 characters or fewer.'
+  if (text.length > MESSAGE_LIMIT) return 'Keep your message to 2,000 characters or fewer.'
   return ''
 }
 
@@ -53,6 +55,6 @@ const demoReplies: Record<ReflectionMode, readonly [string, string]> = {
   ],
 }
 
-export function demoReply(mode: ReflectionMode, firstTurn: boolean): ReflectionMessage {
-  return { role: 'assistant', text: demoReplies[mode][firstTurn ? 0 : 1] }
+export function demoReply(mode: ReflectionMode, firstTurn: boolean, t: Translate): ReflectionMessage {
+  return { role: 'assistant', text: t(demoReplies[mode][firstTurn ? 0 : 1]) }
 }
