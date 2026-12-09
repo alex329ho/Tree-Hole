@@ -1,8 +1,11 @@
 import { BookOpen, Check, ChevronRight, CircleAlert, NotebookPen, PenLine, TreeDeciduous } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import forest from './assets/forest.webp'
+import { BackupControls } from './BackupControls'
 import { EntryDialog } from './EntryDialog'
 import { EntryForm } from './EntryForm'
+import { mergeBackup } from './backup'
+import type { RestoreReport } from './backup'
 import { createEntry, formatEntryDate, requireCurrentEntry, reviseEntry } from './entries'
 import type { Entry } from './entries'
 import { EntriesUnavailableError, STORAGE_KEY, readEntries, updateEntries } from './storage'
@@ -31,7 +34,7 @@ export function App() {
     return () => window.removeEventListener('storage', refreshHistory)
   }, [])
 
-  async function persist(change: (stored: Entry[]) => Entry[], message: string) {
+  async function persist(change: (stored: Entry[]) => Entry[], message = '') {
     setPending(true)
     setNotice('')
     try {
@@ -43,6 +46,16 @@ export function App() {
     } finally {
       setPending(false)
     }
+  }
+
+  async function restoreBackup(backup: Entry[]): Promise<RestoreReport> {
+    const report: RestoreReport = { imported: 0, skipped: 0, conflicted: 0 }
+    await persist((stored) => {
+      const merged = mergeBackup(stored, backup)
+      Object.assign(report, merged.report)
+      return merged.entries
+    })
+    return report
   }
 
   return (
@@ -132,6 +145,7 @@ export function App() {
             )}
           </section>
         </div>
+        <BackupControls pending={pending} onRestore={restoreBackup} />
       </main>
 
       {opened && (
