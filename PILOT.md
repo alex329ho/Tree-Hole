@@ -11,7 +11,7 @@ Invite two or three trusted adults. Ask them to use synthetic or non-sensitive w
 ## Physical phones
 
 1. In portrait with the on-screen keyboard open, type or paste your own synthetic text. Scroll or dismiss the keyboard to reach **Start private chat**. Send a follow-up and check whether the draft and Send button remain reachable.
-2. Open **Share preview**, choose an excerpt, and edit it. Continue, then cancel. Open it again, copy a different reflection, and open Threads. Check whether the browser or installed app opens the composer and whether Paste inserts only the copied draft. You can exit the composer after the check.
+2. Open **Share preview**, choose an excerpt, and edit it. Continue, then cancel. The blank intent has reached the Threads sign-in screen. On each physical phone, sign in, copy a synthetic reflection, and open Threads. Verify that the composer opens and that Paste inserts only the copied draft. Exit the composer after the check.
 3. Open **Journal**, save a synthetic entry, and reload. Reopen, edit, cancel deletion, then confirm deletion. Export a synthetic backup and restore it using the iOS Files picker or Android file picker. Check that re-importing the file reports a skip.
 
 If manual entry causes friction, use the [phone share action protocol](THREADS.md#phone-share-action-protocol) to test it separately, including a share that supplies only a link.
