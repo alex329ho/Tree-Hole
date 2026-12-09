@@ -1,0 +1,119 @@
+import { ArrowRight, Check, HeartHandshake, Link2, LockKeyhole, PenLine, Wind } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import forest from './assets/forest.webp'
+import { ReflectionChat } from './ReflectionChat'
+import { isThreadsReference, MESSAGE_LIMIT, modes, validateMessage } from './reflection'
+import type { OpeningCheckIn, ReflectionMode } from './reflection'
+
+const modeIcons = { listen: HeartHandshake, cool: Wind, rethink: PenLine }
+const modeOptions = Object.keys(modes) as ReflectionMode[]
+
+interface CheckInProps {
+  onSaveTakeaway: (body: string) => Promise<void>
+}
+
+export function CheckIn({ onSaveTakeaway }: CheckInProps) {
+  const [opening, setOpening] = useState<OpeningCheckIn | null>(null)
+  const [text, setText] = useState('')
+  const [reference, setReference] = useState('')
+  const [mode, setMode] = useState<ReflectionMode>('listen')
+  const [invalid, setInvalid] = useState<{ field: 'text' | 'reference'; message: string } | null>(null)
+  const [returned, setReturned] = useState(false)
+  const checkInHeading = useRef<HTMLHeadingElement>(null)
+  const textInput = useRef<HTMLTextAreaElement>(null)
+  const referenceInput = useRef<HTMLInputElement>(null)
+  const referenceDetails = useRef<HTMLDetailsElement>(null)
+
+  useLayoutEffect(() => {
+    if (!opening && returned) checkInHeading.current?.focus()
+  }, [opening, returned])
+
+  function start(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const message = validateMessage(text)
+    if (message) {
+      setInvalid({ field: 'text', message })
+      textInput.current?.focus()
+      return
+    }
+    if (reference.trim() && !isThreadsReference(reference.trim())) {
+      setInvalid({ field: 'reference', message: 'Enter a Threads link that starts with https://.' })
+      if (referenceDetails.current) referenceDetails.current.open = true
+      referenceInput.current?.focus()
+      return
+    }
+    setOpening({ text: text.trim(), reference: reference.trim(), mode })
+    setText('')
+    setReference('')
+    setInvalid(null)
+    window.scrollTo(0, 0)
+  }
+
+  if (opening) {
+    return <ReflectionChat opening={opening} onSaveTakeaway={onSaveTakeaway} onReset={() => {
+      setOpening(null)
+      setReturned(true)
+    }} />
+  }
+
+  return (
+    <>
+      <section className="hero reflection-hero" aria-labelledby="check-in-title">
+        <img className="hero-image" src={forest} alt="" fetchPriority="high" />
+        <div className="hero-copy">
+          <h1 id="check-in-title" tabIndex={-1} ref={checkInHeading}>Take a breath.</h1>
+          <p>A private space to reflect on something you wrote on Threads.</p>
+        </div>
+      </section>
+
+      <form className="panel check-in-form" id="check-in-form" onSubmit={start} aria-labelledby="start-title" noValidate>
+        <div className="check-in-grid">
+          <div className="check-in-words">
+            <h2 id="start-title">Start a private chat</h2>
+            <label className="reflection-label" htmlFor="check-in-words">Your words</label>
+            <div className="entry-input">
+              <textarea id="check-in-words" ref={textInput} rows={5} value={text} aria-describedby="opening-count"
+                aria-invalid={invalid?.field === 'text'} placeholder="Type or paste something you wrote…"
+                autoComplete="off" spellCheck={false}
+                onChange={(event) => { setText(event.target.value); setInvalid(null) }} />
+              <div className="input-meta" id="opening-count">{text.length.toLocaleString('en')} / {MESSAGE_LIMIT.toLocaleString('en')} characters</div>
+            </div>
+            {invalid?.field === 'text' && <p className="inline-error" role="alert">{invalid.message}</p>}
+            <details className="check-in-reference" ref={referenceDetails}>
+              <summary><Link2 size={17} aria-hidden="true" /> Add a Threads link <span>(optional)</span></summary>
+              <label htmlFor="check-in-reference" className="reflection-label">Threads link</label>
+              <input id="check-in-reference" ref={referenceInput} type="url" inputMode="url" className="reflection-field"
+                aria-describedby="reference-note" aria-invalid={invalid?.field === 'reference'} value={reference}
+                autoComplete="off" spellCheck={false}
+                placeholder="https://www.threads.com/…" onChange={(event) => { setReference(event.target.value); setInvalid(null) }} />
+              <p id="reference-note" className="reflection-note">Used as a reference in this tab. Tree Hole doesn’t open or fetch it.</p>
+              {invalid?.field === 'reference' && <p className="inline-error" role="alert">{invalid.message}</p>}
+            </details>
+          </div>
+
+          <fieldset className="check-in-modes">
+            <legend>How would you like support?</legend>
+            {modeOptions.map((key) => {
+              const Icon = modeIcons[key]
+              return (
+                <label className="mode-choice" key={key}>
+                  <input className="visually-hidden" name="reflection-mode" type="radio" value={key}
+                    checked={mode === key} onChange={() => setMode(key)} />
+                  <span className="mode-icon"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                  <span className="mode-copy"><strong>{modes[key].label}</strong><span>{modes[key].description}</span></span>
+                  {mode === key && <Check className="mode-check" size={17} aria-hidden="true" />}
+                </label>
+              )
+            })}
+          </fieldset>
+        </div>
+
+        <div className="check-in-footer">
+          <p className="reflection-note"><LockKeyhole size={16} aria-hidden="true" /> <span>Demo mode uses synthetic replies. Your conversation stays in this tab.</span></p>
+          <button type="submit" className="button button-primary">Start private chat <ArrowRight size={18} aria-hidden="true" /></button>
+        </div>
+      </form>
+    </>
+  )
+}

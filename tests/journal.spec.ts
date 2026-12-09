@@ -36,7 +36,7 @@ test('saves, reopens after reload, edits, and deletes a plain-text entry', async
   page.on('request', (request) => captured.push(request.url(), request.postData() ?? ''))
   page.on('console', (message) => captured.push(message.text()))
 
-  await page.goto('/')
+  await page.goto('/#journal')
   await expect(history(page).getByText('No entries yet')).toBeVisible()
   await composer(page).getByRole('textbox', { name: 'Entry text' }).fill(`  ${initial}\n`)
   const save = composer(page).getByRole('button', { name: 'Save entry' })
@@ -89,7 +89,7 @@ test('saves, reopens after reload, edits, and deletes a plain-text entry', async
 })
 
 test('rejects whitespace and overlong text and accepts the exact limit', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#journal')
   const editor = composer(page)
   const input = editor.getByRole('textbox', { name: 'Entry text' })
   const save = editor.getByRole('button', { name: 'Save entry' })
@@ -110,7 +110,7 @@ test('rejects whitespace and overlong text and accepts the exact limit', async (
 })
 
 test('keeps drafts and saved entries intact when storage writes fail', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#journal')
   const editor = composer(page)
   const input = editor.getByRole('textbox', { name: 'Entry text' })
   const text = 'Synthetic draft that should survive a failed save.'
@@ -146,7 +146,7 @@ test('keeps drafts and saved entries intact when storage writes fail', async ({ 
 })
 
 test('distinguishes unavailable history and protects unfamiliar stored data', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#journal')
   const raw = '{"version":2,"entries":[]}'
   await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key: STORAGE_KEY, raw })
   await page.reload()
@@ -168,7 +168,7 @@ test('distinguishes unavailable history and protects unfamiliar stored data', as
 })
 
 test('keeps creation order and catches stale edits from another tab', async ({ page, context }) => {
-  await page.goto('/')
+  await page.goto('/#journal')
   await writeEntry(page, 'Synthetic first entry')
   await writeEntry(page, 'Synthetic second entry')
   const rows = history(page).getByRole('button')
@@ -181,7 +181,7 @@ test('keeps creation order and catches stale edits from another tab', async ({ p
   await dialog.getByRole('textbox', { name: 'Entry text' }).fill('Synthetic unsaved change')
 
   const other = await context.newPage()
-  await other.goto('/')
+  await other.goto('/#journal')
   await history(other).getByRole('button', { name: /Synthetic first entry/ }).click()
   const otherDialog = other.getByRole('dialog')
   await otherDialog.getByRole('button', { name: 'Edit entry' }).click()
@@ -203,7 +203,7 @@ test('supports keyboard focus and keeps layouts inside the viewport', async ({ p
     await page.setViewportSize({ width: 320, height: 720 })
     await page.route('**/*.{woff,woff2}', (route) => route.abort())
   }
-  await page.goto('/')
+  await page.goto('/#journal')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
 
   await page.keyboard.press('Tab')

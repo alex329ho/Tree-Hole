@@ -1,0 +1,403 @@
+#check-in:focus, #journal:focus, #check-in-title:focus, #chat-title:focus {
+  outline: none;
+}
+
+.reflection-hero {
+  min-height: 245px;
+}
+
+.reflection-hero p {
+  max-width: 40ch;
+  margin-top: 16px;
+}
+
+.check-in-form {
+  margin-top: 22px;
+  padding: clamp(18px, 3vw, 33px);
+}
+
+.check-in-grid {
+  display: grid;
+  gap: 23px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.check-in-words > h2 {
+  margin-bottom: 17px;
+  font-size: clamp(33px, 3.3vw, 43px);
+}
+
+.reflection-label {
+  display: block;
+  margin: 0 0 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.check-in-words textarea {
+  min-height: 125px;
+}
+
+.reflection-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #d5dbcF;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--field);
+  font: inherit;
+  font-size: 16px;
+}
+
+.reflection-field[aria-invalid='true'] {
+  border-color: #b06464;
+}
+
+.reflection-area {
+  max-height: 43dvh;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.reflection-note, .reflection-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.reflection-count {
+  margin: 6px 0 0;
+  text-align: end;
+}
+
+.check-in-reference {
+  margin-top: 8px;
+}
+
+.check-in-reference summary, .chat-reference summary {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  list-style: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.check-in-reference summary::-webkit-details-marker, .chat-reference summary::-webkit-details-marker {
+  display: none;
+}
+
+.check-in-reference summary span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.check-in-reference p {
+  margin-top: 8px;
+}
+
+.check-in-modes {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.check-in-modes legend {
+  margin-bottom: 9px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mode-choice {
+  position: relative;
+  display: flex;
+  min-height: 63px;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 9px 11px;
+  background: var(--field);
+  cursor: pointer;
+}
+
+.mode-choice:has(:checked) {
+  border-color: #98ac94;
+  background: #eef3e8;
+}
+
+.mode-choice:has(:focus-visible) {
+  outline: 2px solid #477354;
+  outline-offset: 2px;
+}
+
+.mode-icon, .chat-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--green);
+  background: #e6ebdf;
+}
+
+.mode-choice:has(:checked) .mode-icon {
+  background: var(--green);
+  color: white;
+}
+
+.mode-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.mode-copy > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mode-check {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--green);
+}
+
+.check-in-footer {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 13px;
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+}
+
+.check-in-footer .reflection-note, .chat-kind {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+
+.check-in-footer svg, .chat-kind svg {
+  flex: none;
+}
+
+.journal-title h1, .chat-top h1 {
+  margin: 0;
+  font: 400 clamp(39px, 5vw, 59px) / 1.06 var(--heading-font);
+}
+
+.journal-title {
+  margin-top: 7px;
+}
+
+.reflection-chat {
+  max-width: 830px;
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 30px);
+}
+
+.chat-top, .chat-controls, .chat-footer, .chat-ended {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-top, .chat-ended {
+  justify-content: space-between;
+  gap: 13px;
+}
+
+.chat-kind {
+  align-items: center;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.chat-controls .button {
+  min-height: 44px;
+}
+
+.chat-reference p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chat-log {
+  max-height: clamp(202px, 45dvh, 430px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 19px 0 17px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: clamp(12px, 2.5vw, 20px);
+  background: var(--field);
+}
+
+.chat-log ol {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-turn {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  max-width: min(100%, 570px);
+}
+
+.chat-turn > div {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--panel);
+}
+
+.chat-turn.chat-user {
+  align-self: end;
+  max-width: 91%;
+}
+
+.chat-user > div {
+  background: #eaf0e4;
+}
+
+.chat-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.chat-speaker {
+  margin: 0 0 4px;
+  color: #456450;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.chat-text, .reflection-quote {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.chat-reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.chat-reply textarea {
+  min-height: 66px;
+}
+
+.chat-footer {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.chat-notice {
+  color: var(--green);
+  font-size: 13px;
+}
+
+.chat-ended p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.reflection-dialog-form > .reflection-label {
+  margin-top: 14px;
+}
+
+.reflection-dialog-form .dialog-actions {
+  margin-top: 14px;
+}
+
+.reflection-quote {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 13px;
+  background: var(--field);
+}
+
+@media (pointer: coarse) {
+  .reflection-area {
+    resize: none;
+  }
+}
+
+@media (min-width: 730px) {
+  .check-in-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 54px);
+  }
+
+  .check-in-modes {
+    margin-top: 13px;
+  }
+
+  .check-in-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 500px) {
+  .reflection-hero {
+    min-height: 178px;
+  }
+
+  .reflection-hero h1 {
+    font-size: clamp(44px, 11vw, 56px);
+  }
+
+  .check-in-form {
+    margin-top: 15px;
+  }
+
+  .chat-top h1 {
+    font-size: clamp(34px, 8vw, 46px);
+  }
+
+  .chat-footer .button {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
