@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
-import { createPilotHandler, immediateHelp } from './pilot.mjs'
+import emergency from '../src/emergency.json' with { type: 'json' }
+import { createPilotHandler } from './pilot.mjs'
 
 const code = 'e'.repeat(64)
 const origin = 'https://pilot.example'
@@ -74,7 +75,32 @@ test('uses fixed emergency guidance when immediate danger is flagged', async (t)
     providerFetch: () => providerReply('Synthetic model output that should not be displayed.', true),
   })
   const response = await post({ mode: 'listen', messages: [{ role: 'user', text: 'Synthetic test: I’m in immediate danger.' }] })
-  assert.deepEqual(await response.json(), { text: immediateHelp, immediateDanger: true })
+  assert.deepEqual(await response.json(), { text: emergency.immediateHelp, immediateDanger: true })
+})
+
+test('uses the local fallback for provider refusals', async (t) => {
+  const post = await start(t, environment, {
+    providerFetch: () => Response.json({
+      output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'Synthetic provider detail' }] }],
+    }),
+  })
+  const response = await post()
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), { text: 'We can pause here. You can take some space and decide what feels safe and useful to do next.' })
+})
+
+test('rejects malformed provider responses without exposing response details', async (t) => {
+  const malformed = ['not JSON', JSON.stringify({ reply: 'Synthetic invalid reply', immediate_danger: 'true' })]
+  const post = await start(t, environment, {
+    providerFetch: () => Response.json({
+      output: [{ type: 'message', content: [{ type: 'output_text', text: malformed.shift() }] }],
+    }),
+  })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await post()
+    assert.equal(response.status, 502)
+    assert.equal(await response.text(), '')
+  }
 })
 
 test('rejects extra data, invalid roles and large requests before forwarding', async (t) => {

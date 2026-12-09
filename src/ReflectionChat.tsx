@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { ReflectionDialog } from './ReflectionDialog'
 import { ReflectionPreview } from './ReflectionPreview'
 import { TakeawayDialog } from './TakeawayDialog'
+import { UrgentHelpButton } from './UrgentHelpButton'
 import { pilotErrorMessage, requestPilotReply } from './pilotClient'
 import { demoReply, modes, validateMessage } from './reflection'
 import type { OpeningCheckIn, ReflectionMessage } from './reflection'
@@ -12,9 +13,10 @@ interface ReflectionChatProps {
   opening: OpeningCheckIn
   onReset: () => void
   onSaveTakeaway: (body: string) => Promise<void>
+  onUrgentHelp: () => void
 }
 
-export function ReflectionChat({ opening, onReset, onSaveTakeaway }: ReflectionChatProps) {
+export function ReflectionChat({ opening, onReset, onSaveTakeaway, onUrgentHelp }: ReflectionChatProps) {
   const [messages, setMessages] = useState<ReflectionMessage[]>(() => [
     { role: 'user', text: opening.text }, opening.pilot?.reply ?? demoReply(opening.mode, true),
   ])
@@ -77,6 +79,7 @@ export function ReflectionChat({ opening, onReset, onSaveTakeaway }: ReflectionC
           <h1 id="chat-title" ref={heading} tabIndex={-1}>{modes[opening.mode].label}</h1>
         </div>
         <div className="chat-controls">
+          <UrgentHelpButton id="check-in-urgent-help" onClick={onUrgentHelp} />
           {!ended && <button className="button button-secondary" type="button" onClick={() => {
             inFlight.current?.abort()
             setEnded(true)

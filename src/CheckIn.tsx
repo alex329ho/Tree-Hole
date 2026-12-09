@@ -5,6 +5,8 @@ import forest from './assets/forest.webp'
 import { PilotAccess } from './PilotAccess'
 import { ReflectionChat } from './ReflectionChat'
 import { ReflectionDialog } from './ReflectionDialog'
+import { UrgentHelpButton } from './UrgentHelpButton'
+import emergency from './emergency.json'
 import { pilotErrorMessage, requestPilotReply } from './pilotClient'
 import { isThreadsReference, MESSAGE_LIMIT, modes, validateMessage } from './reflection'
 import type { OpeningCheckIn, ReflectionMode } from './reflection'
@@ -28,6 +30,8 @@ export function CheckIn({ onSaveTakeaway }: CheckInProps) {
   const [consent, setConsent] = useState<OpeningCheckIn | null>(null)
   const [starting, setStarting] = useState(false)
   const [pilotError, setPilotError] = useState('')
+  const [helpOpen, setHelpOpen] = useState(false)
+  const helpTrigger = useRef<Element | null>(null)
   const checkInHeading = useRef<HTMLHeadingElement>(null)
   const textInput = useRef<HTMLTextAreaElement>(null)
   const referenceInput = useRef<HTMLInputElement>(null)
@@ -84,14 +88,19 @@ export function CheckIn({ onSaveTakeaway }: CheckInProps) {
     }
   }
 
-  if (opening) {
-    return <ReflectionChat opening={opening} onSaveTakeaway={onSaveTakeaway} onReset={() => {
-      setOpening(null)
-      setReturned(true)
-    }} />
+  function showHelp() {
+    helpTrigger.current = document.activeElement
+    setHelpOpen(true)
   }
 
-  return (
+  function closeHelp() {
+    setHelpOpen(false)
+    if (!helpTrigger.current?.isConnected) {
+      requestAnimationFrame(() => document.getElementById('check-in-urgent-help')?.focus())
+    }
+  }
+
+  const checkInForm = (
     <>
       <section className="hero reflection-hero" aria-labelledby="check-in-title">
         <img className="hero-image" src={forest} alt="" fetchPriority="high" />
@@ -104,7 +113,10 @@ export function CheckIn({ onSaveTakeaway }: CheckInProps) {
       <form className="panel check-in-form" id="check-in-form" onSubmit={start} aria-labelledby="start-title" noValidate>
         <div className="check-in-grid">
           <div className="check-in-words">
-            <h2 id="start-title">Start a private chat</h2>
+            <div className="check-in-start-heading">
+              <h2 id="start-title">Start a private chat</h2>
+              <UrgentHelpButton id="check-in-urgent-help" onClick={showHelp} />
+            </div>
             <label className="reflection-label" htmlFor="check-in-words">Your words</label>
             <div className="entry-input">
               <textarea id="check-in-words" ref={textInput} rows={5} value={text} aria-describedby="opening-count"
@@ -157,6 +169,17 @@ export function CheckIn({ onSaveTakeaway }: CheckInProps) {
           <button type="submit" className="button button-primary">Start private chat <ArrowRight size={18} aria-hidden="true" /></button>
         </div>
       </form>
+    </>
+  )
+
+  return (
+    <>
+      {opening ? (
+        <ReflectionChat opening={opening} onSaveTakeaway={onSaveTakeaway} onUrgentHelp={showHelp} onReset={() => {
+          setOpening(null)
+          setReturned(true)
+        }} />
+      ) : checkInForm}
       {consent && (
         <ReflectionDialog title="Send to OpenAI?" busy={starting} onDismiss={() => setConsent(null)}>
           <p className="confirmation-copy">
@@ -166,10 +189,19 @@ export function CheckIn({ onSaveTakeaway }: CheckInProps) {
           <p className="reflection-note">Your Threads link and journal stay in this browser. OpenAI applies its API data retention policy.</p>
           {pilotError && <p className="inline-error" role="alert">{pilotError}</p>}
           <div className="dialog-actions confirm-actions">
+            <UrgentHelpButton onClick={showHelp} />
             <button type="button" className="button button-secondary" disabled={starting} onClick={() => setConsent(null)}>Cancel</button>
             <button type="button" className="button button-primary" disabled={starting} onClick={confirmPilot}>
               {starting ? 'Sending…' : 'Send to OpenAI'}
             </button>
+          </div>
+        </ReflectionDialog>
+      )}
+      {helpOpen && (
+        <ReflectionDialog title="Get urgent help" onDismiss={closeHelp}>
+          <p className="confirmation-copy">{emergency.immediateHelp}</p>
+          <div className="dialog-actions confirm-actions">
+            <button type="button" className="button button-secondary" onClick={closeHelp}>Close</button>
           </div>
         </ReflectionDialog>
       )}
