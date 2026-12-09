@@ -567,6 +567,33 @@ body:has(.entry-dialog[open]) {
   justify-content: flex-end;
 }
 
+.backup {
+  margin-top: 18px;
+}
+
+.backup-content, .backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.backup .confirmation-copy {
+  margin-top: 5px;
+  font-size: 14px;
+}
+
+.backup-result {
+  margin: 0;
+  color: var(--green);
+  font-size: 14px;
+}
+
+.backup-result:not(:empty) {
+  margin-top: 12px;
+}
+
 @media (min-width: 791px) {
   .entry-list {
     max-height: 278px;

@@ -4,6 +4,9 @@ export const STORAGE_KEY = 'tree-hole.entries'
 const FORMAT_VERSION = 1
 
 export class EntriesUnavailableError extends Error {}
+export class UnsupportedJournalVersionError extends Error {}
+
+const invalidFormat = 'The journal file is invalid.'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -25,20 +28,32 @@ function isEntry(value: unknown): value is Entry {
   )
 }
 
+export function parseEntries(raw: string): Entry[] {
+  let data: unknown
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    throw new Error(invalidFormat)
+  }
+  if (!isRecord(data) || !Number.isInteger(data.version)) throw new Error(invalidFormat)
+  if (data.version !== FORMAT_VERSION) throw new UnsupportedJournalVersionError()
+  if (!Array.isArray(data.entries)) throw new Error(invalidFormat)
+
+  const entries: unknown[] = data.entries
+  if (!entries.every(isEntry) || new Set(entries.map(({ id }) => id)).size !== entries.length) {
+    throw new Error(invalidFormat)
+  }
+  return entries
+}
+
+export function serializeEntries(entries: Entry[], indentation?: number): string {
+  return JSON.stringify({ version: FORMAT_VERSION, entries }, null, indentation)
+}
+
 export function readEntries(): Entry[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (raw === null) return []
-
-    const data: unknown = JSON.parse(raw)
-    if (!isRecord(data) || data.version !== FORMAT_VERSION || !Array.isArray(data.entries)) {
-      throw new EntriesUnavailableError()
-    }
-    const entries: unknown[] = data.entries
-    if (!entries.every(isEntry) || new Set(entries.map(({ id }) => id)).size !== entries.length) {
-      throw new EntriesUnavailableError()
-    }
-    return entries
+    return raw === null ? [] : parseEntries(raw)
   } catch {
     throw new EntriesUnavailableError()
   }
@@ -46,8 +61,9 @@ export function readEntries(): Entry[] {
 
 export async function updateEntries(change: (entries: Entry[]) => Entry[]): Promise<Entry[]> {
   const commit = () => {
-    const next = change(readEntries())
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: FORMAT_VERSION, entries: next }))
+    const current = readEntries()
+    const next = change(current)
+    if (next !== current) window.localStorage.setItem(STORAGE_KEY, serializeEntries(next))
     return next
   }
 
