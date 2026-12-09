@@ -138,7 +138,7 @@ a {
   font-weight: 600;
 }
 
-.nav-write, .nav-link:hover {
+.nav-link[aria-current='page'], .nav-link:hover {
   color: var(--green);
   background: var(--sage);
 }

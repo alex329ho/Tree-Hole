@@ -35,7 +35,7 @@ function storedJournal(page: Page) {
 }
 
 test('downloads an exact backup and restores it in a fresh profile', async ({ page, browser, isMobile }) => {
-  await page.goto('/')
+  await page.goto('/#journal')
   await page.getByRole('textbox', { name: 'Entry text' }).fill(note.body)
   await page.getByRole('button', { name: 'Save entry' }).click()
   const row = page.getByRole('button', { name: /Synthetic backup note/ })
@@ -74,7 +74,7 @@ test('downloads an exact backup and restores it in a fresh profile', async ({ pa
 })
 
 test('skips an identical re-import and keeps current entries on conflicts', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#journal')
   const second = { ...note, id: 'synthetic-second', body: 'Synthetic unchanged note' }
   const third = { ...note, id: 'synthetic-third', body: 'Synthetic new note' }
   const original = serializeEntries([note, second])
@@ -91,7 +91,7 @@ test('skips an identical re-import and keeps current entries on conflicts', asyn
 })
 
 test('rejects an invalid whole file and an unsupported version before writing', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#journal')
   const original = serializeEntries([note])
   await chooseBackup(page, original)
   await confirmRestore(page, '1 imported, 0 skipped, 0 conflicted.')
@@ -116,7 +116,7 @@ test('rejects an invalid whole file and an unsupported version before writing', 
 })
 
 test('leaves the journal unchanged when a restore is canceled', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#journal')
   const original = serializeEntries([note])
   await chooseBackup(page, original)
   await confirmRestore(page, '1 imported, 0 skipped, 0 conflicted.')
@@ -130,7 +130,7 @@ test('leaves the journal unchanged when a restore is canceled', async ({ page })
 })
 
 test('leaves the journal intact on failed writes and allows retry', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#journal')
   const original = serializeEntries([note])
   await chooseBackup(page, original)
   await confirmRestore(page, '1 imported, 0 skipped, 0 conflicted.')
