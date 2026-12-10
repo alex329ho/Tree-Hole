@@ -22,33 +22,89 @@ SQLite keeps the media ID, public permalink, arrival time, review state, and any
 
 ### Operator setup
 
-Use the approved HTTPS Node host and configure Google sign-in for the exact pilot origin. Keep the database on a private persistent volume with one database shared by the pilot server across restarts. A static Pages build cannot receive the webhook. [Google sign-in setup](AI_PILOT.md)
+The approved pilot origin is `https://tree-hole-pilot.onrender.com`. Use the Node build from the verified head of PR #9, which includes PR #8 and PR #7. Record the full commit from the Render deploy event before relying on the service. Use that same origin for Google sign-in and the generic link in the public templates. [PR #9](https://github.com/alex329ho/Tree-Hole/pull/9) · [Google sign-in setup](AI_PILOT.md)
 
 | Server setting | Value |
 | --- | --- |
 | `THREADS_MENTIONS_ENABLED` | `true` for the approved tester webhook and queue. Omit this for the default disabled state. |
-| `THREADS_APP_ID` and `THREADS_APP_SECRET` | ID and secret from the one approved Meta app. |
+| `THREADS_APP_ID` and `THREADS_APP_SECRET` | Threads App ID and Threads App Secret from the same approved Meta app. See the dashboard checks below. The live numeric ID is pending confirmation. |
 | `THREADS_WEBHOOK_VERIFY_TOKEN` | A generated secret supplied when registering the callback. |
 | `THREADS_ACCOUNT_ID`, `THREADS_ACCOUNT_HANDLE`, `THREADS_ACCESS_TOKEN` | The dedicated Threads account’s ID, handle without `@`, and server-side user token. Confirm the token subject and grants in Meta’s tools before enabling intake. |
 | `THREADS_TESTER_HANDLES` | Comma-separated, approved Threads handles without `@`. Confirm ownership at enrollment and update the list for handle changes or tester withdrawal. |
-| `THREADS_OPERATOR_SUBS` | Comma-separated Google `sub` values. Obtain these verified account IDs through the approved operator onboarding process. |
-| `THREADS_DB_PATH` | Absolute path to the SQLite file on the persistent volume. Preserve it through restarts and rollbacks so old deliveries cannot reopen reviewed mentions. |
-| `THREADS_SEND_ENABLED` | Leave unset for the preview and skip pilot. Set `true` only for an authorized live publish test or approved operator-reviewed pilot. There is no automatic posting setting. |
+| `THREADS_OPERATOR_SUBS` | Comma-separated verified Google `sub` values from the operator setup below. |
+| `THREADS_DB_PATH` | `/var/data/threads.sqlite` on the Render persistent disk. Preserve the same disk and file through restarts and rollbacks. |
+| `THREADS_SEND_ENABLED` | Leave unset or set `false` for intake and review. With Alex’s explicit approval, set `true` for the two exact smoke-test targets and return to `false` after the test. |
 
-Keep Meta secrets and tokens in the host’s secret store. Configure host and proxy logging to exclude request bodies, authentication headers, and webhook query strings, which can contain the verification token. Register `https://<pilot-host>/api/threads/webhook` under the Threads webhook use case and subscribe to `mentions` for the dedicated account per the App Dashboard. Enable replies only after checking the callback and signed deliveries with sending disabled. At pilot close, disable sending and unsubscribe before retiring the database under the agreed retention policy. [Meta Threads webhooks](https://developers.facebook.com/documentation/threads/webhooks) · [Dated reference for the `mentions` delivery format](https://github.com/opencoredev/social-sdk/blob/003b57a63e4c81acdb11e77c0c2a398da1aaccc6/packages/social-sdk/tests/threads-native-reads.test.ts#L535)
+#### Render service and disk
 
-### Permissions, tester access, and App Review
+On the approved Render **Web Service**, use the native Node runtime, one paid instance, `npm ci && npm run build` as the build command, and `npm run serve:pilot` as the start command. Set `HOST=0.0.0.0` and let Render supply `PORT`. In **Environment**, set `TREE_HOLE_PILOT_ORIGIN=https://tree-hole-pilot.onrender.com`, `GOOGLE_CLIENT_ID` for that origin, and the settings in the table. Store the Meta secret, webhook verification token, and account access token in Render’s environment secret settings. Keep request bodies, authorization headers, and webhook query strings out of access logs.
 
-1. In Meta’s App Dashboard, confirm the Threads use case, webhook sub-use case, and permitted access for the exact pilot. Request `threads_basic` and `threads_manage_mentions` for the dedicated account. Meta restricts `threads_basic` to business use. Confirm that the named account, pilot and public template replies qualify before onboarding. Use the App Dashboard’s tester roles and have each tester accept the invitation where Meta requires it. Tree Hole’s own handle allowlist applies separately. [Meta permissions reference](https://developers.facebook.com/docs/permissions/reference/threads_basic/) · [Meta mentions documentation](https://developers.facebook.com/documentation/threads/threads-mentions)
-2. For operator-reviewed replies, confirm and request `threads_content_publish` and `threads_manage_replies` alongside `threads_manage_mentions`. Check the dedicated token actually has all approved scopes and belongs to the configured account. A tester preview depends on the access granted in the App Dashboard. A wider rollout would need the applicable App Review, access level and Live mode approval. [Meta reply documentation](https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/create-replies) · [Meta sample and request collection](https://github.com/fbsamples/threads_api/tree/358a5ab66e3ab8aa642f2d9ed0047a2b666625fd)
-3. For review, describe the dedicated account, intentional public tag, metadata retained, tester and operator gates, one-at-a-time review, generic link, and how to revoke tokens and remove pilot data. Provide the policy URL, test instructions and a recording showing delivery, exact target and reply text, Skip, and an explicitly approved Send if requested. Confirm permitted use and access in writing before widening the pilot. Broader ingestion, automatic posting and any AI processing would require their own approval and data-handling review.
+In the service’s **Disks** tab, choose **Add Disk** if this pilot service has no disk. Use name `tree-hole-threads`, mount path `/var/data`, and size `1 GB` for a new pilot disk. If the service already holds a pilot queue, keep its existing disk and record its mount and `THREADS_DB_PATH`. From the running service’s **Shell**, `df -P /var/data` should report the mounted disk and `test -f /var/data/threads.sqlite` should succeed after startup with intake enabled. If using an existing mount, check the corresponding paths. Restart the same service from **Manual Deploy → Restart service** and keep the disk attached. Google sessions are in memory, so sign back in after restart before checking the queue. [Render persistent disks](https://render.com/docs/disks) · [Render Web Services](https://render.com/docs/web-services)
+
+#### Obtain the verified Google operator ID
+
+1. Set up a Google OAuth **Web application** client with `https://tree-hole-pilot.onrender.com` under **Authorized JavaScript origins**. Add the operator to **Audience → Test users** if the client is External and in Testing. For first-time enrollment, deploy Google sign-in with mention intake disabled until you have the operator’s `sub`. [Google sign-in setup](AI_PILOT.md#google-sign-in-setup)
+2. On the operator’s trusted browser, open DevTools **Network** and sign in to Tree Hole with the intended Google account. Find the same-origin `POST /api/auth/google` with a `204` response. This confirms Tree Hole verified the Google ID token against the pilot client ID and its one-time sign-in nonce. In that browser session, the request payload contains the Google ID token in `credential`. Keep it on the operator’s machine and clear the clipboard and Network log after enrollment.
+3. From the Tree Hole checkout on that trusted machine, with dependencies installed and access to Google’s signing keys, run the verifier below soon after sign-in. Enter the same web client ID used on Render and paste the `credential` value at the hidden prompt. The Google library verifies the signature, audience, issuer, and expiration and prints only `sub`. Set `THREADS_OPERATOR_SUBS` in Render to that exact value. After enabling intake and deploying, sign in again and confirm **Review Threads mentions** appears for the operator. [Google ID-token verification](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+
+```bash
+(
+  read -r -p 'Pilot Google web client ID: ' tree_hole_client_id
+  read -r -s -p 'Google credential from the successful sign-in: ' tree_hole_credential
+  printf '\n' >&2
+  GOOGLE_CLIENT_ID="$tree_hole_client_id" node --input-type=module -e '
+    import { OAuth2Client } from "google-auth-library"
+    import { readFileSync } from "node:fs"
+    try {
+      const audience = process.env.GOOGLE_CLIENT_ID?.trim()
+      if (!audience) throw new Error("Missing client ID")
+      const ticket = await new OAuth2Client(audience).verifyIdToken({
+        idToken: readFileSync(0, "utf8").trim(), audience,
+      })
+      const sub = ticket.getPayload()?.sub
+      if (typeof sub !== "string" || !sub) throw new Error("Missing subject")
+      console.log(sub)
+    } catch {
+      console.error("Google credential verification failed. Check the pilot client ID and use a fresh sign-in.")
+      process.exitCode = 1
+    }
+  ' <<< "$tree_hole_credential"
+)
+```
+
+### Meta dashboard checks
+
+1. **App and ID.** Open the approved app in Meta’s App Dashboard. Under **App settings → Basic**, copy the field labeled **Threads App ID** to `THREADS_APP_ID` and **Threads App Secret** to Render’s `THREADS_APP_SECRET`. In the use-case dashboard these Threads credentials can also appear under **Use cases → Threads → Customize → Settings**. Keep the Meta parent app ID, dedicated account’s app-scoped user ID, and both media IDs separate. The current receiver compares `THREADS_APP_ID` to the signed event’s `app_id` and `THREADS_ACCOUNT_ID` to its `target_id`. Confirm both matches on real `mentions` deliveries. If either differs, record which dashboard value and event field differ and keep sending disabled while investigating. [Meta app setup](https://developers.facebook.com/documentation/threads/get-started/create-an-app) · [Meta Postman collection](https://github.com/fbsamples/threads_api/tree/358a5ab66e3ab8aa642f2d9ed0047a2b666625fd) · [Reference `mentions` event](https://github.com/opencoredev/social-sdk/blob/003b57a63e4c81acdb11e77c0c2a398da1aaccc6/packages/social-sdk/tests/threads-native-reads.test.ts#L535)
+2. **Tester roles.** In **App roles → Roles**, confirm the dedicated account and the author of both test mentions have an accepted role that permits Threads use for this app. For an invited Threads tester, check **Threads → Settings → Account → Website permissions → Invites** with that account and accept the invitation. Confirm the role status in the dashboard and add the author’s current handle, without `@`, to `THREADS_TESTER_HANDLES`. The other account supplies the public parent post and consents to its use in the test. [Meta app setup](https://developers.facebook.com/documentation/threads/get-started/create-an-app)
+3. **Permissions and account token.** In the Threads use case’s **Customize → Permissions and features**, record the access level and review status for `threads_basic` and `threads_manage_mentions`. Confirm the app mode permits the tester deliveries for this use case and that the pilot is within Meta’s business-use terms. For sending, also confirm `threads_content_publish` and `threads_manage_replies`. In Meta’s token debugger, check validity, expiry, issuing app, and the actual granted scopes of the dedicated account token. Use `GET /me?fields=id,username` with that token to confirm it belongs to the configured account. Record missing scopes or an app-mode restriction only when the dashboard or API supplies evidence. [Meta permissions reference](https://developers.facebook.com/docs/permissions/reference/threads_basic/) · [Meta reply documentation](https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/create-replies) · [Meta token debugger](https://developers.facebook.com/tools/debug/accesstoken/)
+4. **Webhooks.** In **Use cases**, confirm the Threads webhooks sub-use case is enabled. Under its **Customize → Webhooks** settings, register `https://tree-hole-pilot.onrender.com/api/threads/webhook` with the value from `THREADS_WEBHOOK_VERIFY_TOKEN`, choose **Verify and save**, and subscribe to `mentions`. Verify the callback challenge receives HTTP `200`, the `mentions` subscription is active, and the dedicated account is authorized for it. For real events, check that `X-Hub-Signature-256` verifies and that `topic`, `values.field`, and `values.value.id` identify the exact mention. A dashboard test delivery can check reachability and signing. Count the two real events authored by the accepted tester in the smoke test. [Meta Threads webhooks](https://developers.facebook.com/documentation/threads/webhooks)
+5. **App Review.** Record approval for the dedicated account, intentionally tagged public posts, minimal retained metadata, tester and operator gates, reviewed replies, and the generic link. Supply the policy URL, test instructions and a recording of the exact target and preview, Skip, and an explicitly approved Send if requested. Confirm Meta’s access level, Live mode requirements, and permitted use before widening the pilot. At pilot close, disable sending and unsubscribe before retiring the database under the agreed retention policy.
 
 ### Live Threads tester checklist
 
-1. With send disabled, have an approved tester author a public synthetic post containing the dedicated handle. Have them also author a public synthetic reply tagging the handle beneath another consenting account’s post. They can do both while signed out of Tree Hole. Verify that Meta delivers both signed events and that the queue links to the exact two authored objects. For the nested reply, verify that the link and media ID belong to the tagged reply. If either exact object is missing from the mentions endpoint, record that case and keep send disabled.
-2. Have an operator review the English, Traditional Chinese and Cantonese templates. Confirm that all previews show the same generic homepage URL. Skip a third synthetic mention. Verify that retries leave a single row and that a signed-in non-operator cannot review it.
-3. After explicit approval, enable sending for the live smoke test. Send one reviewed synthetic reply to each of the first two targets. In Threads, verify the author, exact template and that the replies appear directly beneath their respective tagged objects. Run a deletion check on another synthetic mention and verify that send reports it unavailable without replying to the parent. Turn sending off again if authorization covers only the smoke test.
-4. Record pass or fail separately for actual Threads testers, including role and permission issues. Record device or browser if relevant. Avoid collecting tester post text or account credentials in the results.
+1. **Prepare with sending disabled.** Record the deployed PR #9 commit, Threads App ID, callback status, app mode, accepted tester role, identity and scope checks, and disk mount. Verify the signed-in operator sees **Public sending is disabled** and the queue becomes unavailable on sign-out. In Threads, the accepted tester authors a public synthetic post tagging the dedicated handle (**A**) and a public synthetic reply tagging it under another consenting account’s public post (**B**). Capture their two public permalinks and the separate parent permalink for B. Use neutral text such as `Tree Hole smoke A @<handle>` or `Tree Hole smoke B @<handle>`.
+2. **Verify the dedicated account can read both mentions.** With its token in an `Authorization: Bearer` header, use `GET https://graph.threads.com/me?fields=id,username`, then `GET https://graph.threads.com/{THREADS_ACCOUNT_ID}/mentions?fields=id,username,permalink&limit=50`. Follow `paging.cursors.after` if needed. Match both exact permalinks and the tester handle. Record the media ID returned for each. For B, the returned ID and link must identify the reply itself. If either is missing, record that target and the HTTP status or Meta error and keep sending disabled. [Meta mentions documentation](https://developers.facebook.com/documentation/threads/threads-mentions)
+3. **Verify delivery and queue once per target.** For each real event, compare the webhook’s media ID with the corresponding Graph result. Record the HTTP outcome in Meta’s delivery tools where available. In **Review Threads mentions**, count one pending item per media ID. Open both queue links in Threads and verify the tagged objects match the saved permalinks, including the child reply for B. Confirm **Send public reply** is disabled on both items. Leave both pending. If Meta offers redelivery of the original signed event, check the item count again after redelivery and record that result separately.
+4. **Verify persistence.** Restart the same Render service with sending still disabled. Wait for it to come back on the same deploy, sign back in, and compare both IDs, exact links, and pending states. Expect one row for A and one for B. If Meta offers a retry after restart, repeat the duplicate check. Record before and after counts.
+5. **Send only after Alex’s explicit authorization for A and B.** Review the locale, exact text, and target for each. Enable `THREADS_SEND_ENABLED=true` for the time-limited test, sign back in after the deploy, and send the reviewed template once per exact media ID. In Threads, confirm the dedicated account authored the exact text directly beneath A, and directly beneath the tagged reply for B. Record the published reply IDs and placement separately. If a write fails or is uncertain, inspect the target in Threads before any further action. Set `THREADS_SEND_ENABLED=false` as soon as the authorized test ends, including if it ends early. After Render comes back, sign in and verify **Public sending is disabled** again.
+
+Record these results privately. Use public permalinks and media IDs for the two synthetic targets. Keep tokens, signatures, Google subjects, full webhook bodies, and authorization headers out of the record.
+
+| Target | Exact Graph mention | Signed live delivery | Queue link and count before restart | Count and state after restart | Authorized publish and placement |
+| --- | --- | --- | --- | --- | --- |
+| A · public tagged post | Pending | Pending | Pending | Pending | Awaiting authorization |
+| B · tagged reply under the consenting account’s post | Pending | Pending | Pending | Pending | Awaiting authorization |
+
+#### Isolate a blocker
+
+| Evidence | What to check and record |
+| --- | --- |
+| Connection fails before HTTP reaches the service | Identify the hostname and proxy result. A Cloud `CONNECT 403` is an egress denial and supplies no Meta permission or callback result. |
+| Meta rejects the challenge or reports callback delivery failed | Record the callback path, status, time, and whether Meta’s verification passed. An app `403` on GET points to the subscribe mode or verification token. An app `401` on POST means the signature was missing, invalid, or produced with a different secret. |
+| Meta returns a Graph error | Record the endpoint, HTTP status, and Meta’s error code, subcode, and trace ID if present. Check the token subject, expiry, app mode, accepted tester role, and granted scope for that operation. |
+| Graph returns one exact target or neither, with HTTP `200` | Record which ID or permalink is absent, especially if only the parent appears for B. Recheck public visibility, tagging, accepted tester status, and the dedicated account. |
+| Graph returns both but the queue is missing a row | Check the signed delivery’s `app_id`, `target_id`, `topic`, field and media ID. HTTP `204` can acknowledge an ignored event or a duplicate. Check the tester handle and permalink against the queue’s accepted author and target. HTTP `503` can indicate the lookup did not find the mention yet or failed upstream. |
+| The operator queue does not open or lacks a previously seen row after restart | Sign back in, verify the operator `sub` and deployed commit, then check the mounted disk and exact `THREADS_DB_PATH`. |
 
 ## Phone share action protocol
 
