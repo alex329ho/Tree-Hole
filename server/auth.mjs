@@ -30,16 +30,20 @@ export function createAuth(env, { verifyGoogleToken } = {}) {
   const cookieValue = (req, name) => req.headers.cookie?.split(';').map((part) => part.trim())
     .find((part) => part.startsWith(name + '='))?.slice(name.length + 1)
   const cookie = (name, value, age) => `${name}=${value}; Path=/; Max-Age=${age}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
-  const issue = (map, age) => {
+  const issue = (map, age, subject) => {
     const now = Date.now()
-    for (const [token, expiry] of map) if (expiry <= now) map.delete(token)
+    for (const [token, session] of map) if (session.expiry <= now) map.delete(token)
     if (map.size >= capacity) return null
     const token = randomBytes(32).toString('hex')
-    map.set(token, now + age * 1000)
+    map.set(token, { expiry: now + age * 1000, subject })
     return token
   }
-  const active = (map, token) => (map.get(token) ?? 0) > Date.now()
-  const isSignedIn = (req) => enabled && active(sessions, cookieValue(req, sessionName))
+  const active = (map, token) => (map.get(token)?.expiry ?? 0) > Date.now()
+  const subject = (req) => {
+    const token = cookieValue(req, sessionName)
+    return enabled && active(sessions, token) ? sessions.get(token).subject : undefined
+  }
+  const isSignedIn = (req) => subject(req) !== undefined
   function send(res, status, body) {
     res.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' })
     res.end(body === undefined ? undefined : JSON.stringify(body))
@@ -83,9 +87,9 @@ export function createAuth(env, { verifyGoogleToken } = {}) {
       const credential = JSON.parse(input)?.credential
       if (typeof credential !== 'string' || !credential.trim()) return send(res, 400)
       const identity = await verify(credential)
-      if (!identity?.sub || identity.nonce !== nonce) return send(res, 401)
+      if (typeof identity?.sub !== 'string' || !identity.sub || identity.nonce !== nonce) return send(res, 401)
       sessions.delete(previousSession)
-      const session = issue(sessions, sessionAge)
+      const session = issue(sessions, sessionAge, identity.sub)
       if (!session) return send(res, 503)
       res.setHeader('Set-Cookie', [cookie(sessionName, session, sessionAge), cookie(nonceName, '', 0)])
       return send(res, 204)
@@ -94,5 +98,5 @@ export function createAuth(env, { verifyGoogleToken } = {}) {
     }
   }
 
-  return { enabled, isSignedIn, handle }
+  return { enabled, origin, isSignedIn, subject, handle }
 }

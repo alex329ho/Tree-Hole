@@ -25,7 +25,7 @@ npm test
 
 The browser tests build the app and serve it on port 4175. They run in desktop Chromium and Chromium with a Pixel 7 touch viewport. To use an existing Chromium installation, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its executable path.
 
-The suite covers the reflection flow, exact-text sharing, AI consent with synthetic fixtures, journal storage, and backup round trips. `npm test` also runs the optional pilot server’s tests.
+The suite covers the reflection flow, exact-text sharing, AI consent with synthetic fixtures, journal storage, backup round trips, and Threads mention review. `npm test` also runs the optional pilot server’s tests.
 
 ## Smoke check
 

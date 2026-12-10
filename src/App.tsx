@@ -6,6 +6,7 @@ import { GoogleSignIn } from './GoogleSignIn'
 import { CheckIn } from './CheckIn'
 import { EntryDialog } from './EntryDialog'
 import { EntryForm } from './EntryForm'
+import { ThreadsReview } from './ThreadsReview'
 import { mergeBackup } from './backup'
 import type { RestoreReport } from './backup'
 import { createEntry, formatEntryDate, requireCurrentEntry, reviseEntry } from './entries'
@@ -29,6 +30,7 @@ export function App() {
   const [signedIn, setSignedIn] = useState(false)
   const [signOutCount, setSignOutCount] = useState(0)
   const googleEnabled = document.querySelector('meta[name="tree-hole-google"]')?.getAttribute('content') === 'available'
+  const threadsReviewEnabled = document.querySelector('meta[name="tree-hole-threads-review"]')?.getAttribute('content') === 'available'
   const [journal, setJournal] = useState(isJournalView)
   const previousView = useRef(journal)
   const [entries, setEntries] = useState(loadHistory)
@@ -105,6 +107,7 @@ export function App() {
           if (!next && signedIn) setSignOutCount((count) => count + 1)
           setSignedIn(next)
         }} />}
+        {threadsReviewEnabled && signedIn && <ThreadsReview />}
         <div id="check-in" tabIndex={-1} hidden={journal}>
           <CheckIn key={signOutCount} signedIn={signedIn} onSaveTakeaway={async (body) => {
             const entry = createEntry(body)

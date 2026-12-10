@@ -737,7 +737,7 @@ body:has(.entry-dialog[open]) {
   }
 }
 
-.language-selector {
+.language-selector, .threads-review select {
   min-height: 44px;
   padding-inline: 8px;
   border: 1px solid var(--line);
@@ -759,6 +759,54 @@ body:has(.entry-dialog[open]) {
 }
 
 .auth-controls p { margin: 0; }
+
+.threads-review {
+  margin-bottom: 16px;
+  padding: 14px 18px;
+}
+
+.threads-review summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 5px;
+}
+
+.threads-review-content {
+  margin-top: 12px;
+}
+
+.threads-review-list {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.threads-review-list li {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.threads-review-target {
+  display: block;
+  color: var(--green);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.threads-review blockquote {
+  margin: 8px 0 14px;
+  padding: 10px;
+  background: var(--field);
+  overflow-wrap: anywhere;
+}
+
+.threads-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
 @media (max-width: 540px) {
   .header-content { flex-wrap: wrap; padding-block: 6px; }

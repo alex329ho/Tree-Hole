@@ -4,6 +4,7 @@ import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createAuth } from './auth.mjs'
 import { createPilotHandler } from './pilot.mjs'
+import { createThreadsReview } from './threads-review.mjs'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const mimeTypes = {
@@ -19,20 +20,28 @@ export async function createTreeHoleServer(env = process.env, options) {
   const auth = createAuth(env, options)
   const pilot = createPilotHandler(env, auth, options)
   const index = await readFile(join(dist, 'index.html'), 'utf8')
+  const threads = createThreadsReview(env, auth, options)
   const controls = [
     auth.enabled && '<meta name="tree-hole-google" content="available" />',
     pilot.enabled && '<meta name="tree-hole-pilot" content="available" />',
+    threads.enabled && '<meta name="tree-hole-threads-review" content="available" />',
   ].filter(Boolean).join('\n')
   const html = index.replace('</head>', controls + '\n  </head>')
 
-  return createServer({ headersTimeout: 10_000, requestTimeout: 15_000 }, async (request, response) => {
+  const server = createServer({ headersTimeout: 10_000, requestTimeout: 15_000 }, async (request, response) => {
     response.setHeader('Referrer-Policy', 'same-origin')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     const gis = auth.enabled ? ' https://accounts.google.com/gsi/' : ''
     response.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
     response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self'${gis}; style-src 'self'${gis}; img-src 'self' data:; font-src 'self'; connect-src 'self' blob:${gis}; frame-src 'self'${gis}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`)
     try {
-      const { pathname } = new URL(request.url, 'http://localhost')
+      const url = new URL(request.url, 'http://localhost')
+      const { pathname } = url
+      if (pathname.startsWith('/api/threads/')) {
+        if (threads.enabled) await threads.handle(request, response, url)
+        else response.writeHead(404).end()
+        return
+      }
       if (pathname.startsWith('/api/auth/')) {
         await auth.handle(request, response, pathname)
         return
@@ -62,6 +71,8 @@ export async function createTreeHoleServer(env = process.env, options) {
       if (!response.headersSent && !response.destroyed) response.writeHead(404).end()
     }
   })
+  if (threads.enabled) server.once('close', threads.close)
+  return server
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
