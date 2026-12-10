@@ -737,7 +737,7 @@ body:has(.entry-dialog[open]) {
   }
 }
 
-.language-selector {
+.language-selector, .threads-review select {
   min-height: 44px;
   padding-inline: 8px;
   border: 1px solid var(--line);
@@ -789,7 +789,10 @@ body:has(.entry-dialog[open]) {
 
 .threads-review-target {
   display: block;
+  color: var(--green);
   overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 
 .threads-review blockquote {
